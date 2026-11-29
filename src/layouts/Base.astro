@@ -138,7 +138,7 @@ const themeColors = { light: '#FFFDF7', dark: '#14110C' };
 	logCommitHash();
 
 	import { getSessionStorage, recordSessionEntry } from '@utils/sessionEntry';
-	// The first page of the session, so a recipe's back button knows whether there's a page to go back to.
+	// The first page of the session, so a page's back button knows whether there's a page to go back to.
 	recordSessionEntry(getSessionStorage(), location.pathname);
 
 	import { isInstalledApp, shouldSuppressLinkMenu } from '@utils/appNavigation';

@@ -201,7 +201,7 @@ Every focusable element gets the same ring: `outline: 3px solid var(--color-focu
 
 | Variant | Fill | Text | Border | Hover |
 |---|---|---|---|---|
-| **Primary** (one per view, e.g. "Back to all recipes") | `--color-accent` | `--color-on-accent` | none | `--color-text` fill, `--color-bg` text (inverts) |
+| **Primary** (one per view, e.g. "← Back") | `--color-accent` | `--color-on-accent` | none | `--color-text` fill, `--color-bg` text (inverts) |
 | **Secondary** (favorite, copy ingredient list, reset checklist, recipe scale, theme toggle) | `--color-accent-soft` | `--color-text` | none | `--color-accent` fill, `--color-on-accent` text |
 | **Danger** | `--color-danger` | `--color-bg` | none | `--color-text` fill, `--color-bg` text |
 

@@ -2,6 +2,7 @@
 import { getCollection, getEntries, render } from 'astro:content';
 import Layout from '@layouts/Base.astro';
 import NavBar from '@components/NavBar.astro';
+import BackLink from '@components/BackLink.astro';
 import KeepAwakeToggle from '@components/KeepAwakeToggle.astro';
 import FavoriteButton from '@components/FavoriteButton.astro';
 import CopyIngredientsButton from '@components/CopyIngredientsButton.astro';
@@ -71,7 +72,7 @@ if (!recipe.isMock) {
 				<div class="recipe-navbar" data-pagefind-ignore>
 					<NavBar>
 						<nav class="u-hide-on-print">
-							<a href="/" role="button" data-back-link>&larr; All recipes</a>
+							<BackLink />
 						</nav>
 						<ShareButton slot="actions" title={recipe.data.title} />
 					</NavBar>
@@ -148,24 +149,6 @@ if (!recipe.isMock) {
 			)}
 		</article>
 	</main>
-
-	<script>
-		import { getSessionStorage, shouldNavigateBack } from '@utils/sessionEntry';
-
-		// Back to wherever the recipe was opened from (a tag page, a search, another recipe), like an
-		// app's back button, and labeled "Back" since that may not be the homepage. On the session's
-		// first page there's nothing of ours behind it, so it stays a link to "All recipes".
-		const backLink = document.querySelector<HTMLAnchorElement>('a[data-back-link]');
-		if (backLink && shouldNavigateBack(getSessionStorage(), location.pathname, history.length)) {
-			backLink.textContent = '← Back';
-			backLink.addEventListener('click', (event) => {
-				// Modified clicks (new tab or window) still follow the link.
-				if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-				event.preventDefault();
-				history.back();
-			});
-		}
-	</script>
 
 	<script>
 		function initCheckboxes() {

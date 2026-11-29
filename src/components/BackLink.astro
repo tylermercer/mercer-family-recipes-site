@@ -1,0 +1,23 @@
+---
+// The navbar's back button. It goes back to wherever the page was opened from (a tag page, a
+// search, a recipe), like an app's back button, and is labeled "Back" since that may not be the
+// homepage. On the session's first page there's nothing of ours behind it, so it stays a link to
+// "All recipes". Use it once per page.
+---
+
+<a href="/" role="button" data-back-link>&larr; All recipes</a>
+
+<script>
+	import { getSessionStorage, shouldNavigateBack } from '@utils/sessionEntry';
+
+	const backLink = document.querySelector<HTMLAnchorElement>('a[data-back-link]');
+	if (backLink && shouldNavigateBack(getSessionStorage(), location.pathname, history.length)) {
+		backLink.textContent = '← Back';
+		backLink.addEventListener('click', (event) => {
+			// Modified clicks (new tab or window) still follow the link.
+			if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			history.back();
+		});
+	}
+</script>
