@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Layout from '@layouts/Base.astro';
 import NavBar from '@components/NavBar.astro';
+import BackLink from '@components/BackLink.astro';
 import RecipeList from '@components/RecipeList.astro';
 import { CONTRIBUTORS } from '@utils/contributors';
 import { contributorSlug } from '@utils/contributorSlug';
@@ -28,7 +29,7 @@ const { contributor, recipes } = Astro.props;
 		<header class="u-hero l-stack l-space-xl">
 			<NavBar>
 				<nav>
-					<a href="/" role="button">&larr; Back to all recipes</a>
+					<BackLink />
 				</nav>
 			</NavBar>
 			<h1 id="page-heading">{contributor}'s recipes</h1>

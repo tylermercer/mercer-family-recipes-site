@@ -1,5 +1,5 @@
 /**
- * Remembers the first page opened in a tab's session (in sessionStorage), so a recipe's back
+ * Remembers the first page opened in a tab's session (in sessionStorage), so a page's back
  * button can tell whether there's a page of ours to go back to. Base.astro records it on every
  * page; only the first call in a session sticks.
  */
