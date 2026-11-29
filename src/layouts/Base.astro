@@ -42,9 +42,11 @@ const themeColors = { light: '#FFFDF7', dark: '#14110C' };
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<!-- Home-screen install. Its icons are the apple-touch-icon art at 192 and 512px. -->
+		<!-- favicon.ico and the app icons are generated from public/app-icon.svg (pwa-assets.config.ts). -->
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+		<!-- Home-screen install. -->
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="generator" content={Astro.generator} />
 		<!--

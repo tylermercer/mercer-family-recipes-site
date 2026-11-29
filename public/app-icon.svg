@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <!-- The favicon's check without its frame, on a full tile, for the home-screen and app icons. -->
+    <rect width="32" height="32" fill="#F5A70A" />
+    <path d="M7.5 16.5l5.5 5.5L24.5 10" fill="none" stroke="#17130C" stroke-width="4.5" stroke-linecap="square" transform="translate(16 16) scale(0.85) translate(-16 -16)" />
+</svg>
