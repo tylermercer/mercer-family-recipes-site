@@ -23,6 +23,10 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 - **Markdown**: A custom `remark-emdash` plugin is used to turn triple-hyphens into emdashes.
 - **Vite Configuration**: Includes settings for raw font loading (used for OG images), and SSR external dependencies (to allow OG image generation at build time)
 
+## PWA Icons (pwa-assets.config.ts)
+
+`favicon.ico`, the web app manifest icons (`pwa-*.png`, `maskable-icon-512x512.png`) and `apple-touch-icon-180x180.png` in `public/` are generated from `public/app-icon.svg` by `@vite-pwa/assets-generator`. After changing the SVG, run `pnpm generate-pwa-assets` and commit the results. The browser-tab icon, `public/favicon.svg`, is drawn separately.
+
 ## Utility Functions (src/utils)
 
 The `src/utils` directory contains various helper and utility functions, with each function typically residing in its own TypeScript file.
