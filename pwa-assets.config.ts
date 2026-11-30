@@ -23,11 +23,11 @@ export default defineConfig({
       ...preset.transparent,
       padding: 0,
     },
-    // Android crops maskable icons to as little as the middle 80%, and a check that fills that zone
-    // looks cramped once masked, so pad it well inside.
+    // Android launchers show only the middle two thirds of a maskable icon (72 of its 108dp) before
+    // masking it, so pad the check to about half of that visible area.
     maskable: {
       ...preset.maskable,
-      padding: 0.25,
+      padding: 0.42,
       resizeOptions: {
         ...preset.maskable.resizeOptions,
         background: backgroundColor,
