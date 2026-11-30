@@ -18,15 +18,16 @@ export default defineConfig({
   },
   preset: {
     ...preset,
-    // The SVG fills its square and keeps the check inside the maskable safe zone, so no icon needs
-    // padding.
+    // The SVG fills its square, so the icons that browsers show as is keep it edge to edge.
     transparent: {
       ...preset.transparent,
       padding: 0,
     },
+    // Android crops maskable icons to as little as the middle 80%, and a check that fills that zone
+    // looks cramped once masked, so pad it well inside.
     maskable: {
       ...preset.maskable,
-      padding: 0,
+      padding: 0.25,
       resizeOptions: {
         ...preset.maskable.resizeOptions,
         background: backgroundColor,
