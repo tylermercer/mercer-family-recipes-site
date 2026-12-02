@@ -1,0 +1,4 @@
+# The site is for private family use: ask search engines not to index anything.
+# (No robots.txt Disallow on purpose: crawlers must be able to fetch pages to see noindex.)
+/*
+  X-Robots-Tag: noindex, nofollow

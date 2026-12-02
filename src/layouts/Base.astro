@@ -19,11 +19,9 @@ interface Props {
 	 * (twitter:label1/data1, twitter:label2/data2), e.g. { From: 'Mom & Dad' }.
 	 */
 	details?: Record<string, string>;
-	/** Keep the page out of search engines, e.g. the offline fallback. */
-	noindex?: boolean;
 }
 
-const { title, description = DEFAULT_DESCRIPTION, ogType = 'website', modified, details = {}, noindex = false } = Astro.props;
+const { title, description = DEFAULT_DESCRIPTION, ogType = 'website', modified, details = {} } = Astro.props;
 const documentTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const ogTitle = title ?? SITE_NAME;
 const detailPairs = Object.entries(details).slice(0, 2);
@@ -61,7 +59,8 @@ const themeColors = { light: '#FFFDF7', dark: '#14110C' };
 		<title>{documentTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={pageUrl} />
-		{noindex && <meta name="robots" content="noindex" />}
+		<!-- The site is for the family only: keep every page out of search engines (public/_headers does the same for all files). -->
+		<meta name="robots" content="noindex, nofollow" />
 
 		<!-- Link previews (Slack, Discord, Mattermost, iMessage) read these. -->
 		<meta property="og:type" content={ogType} />
