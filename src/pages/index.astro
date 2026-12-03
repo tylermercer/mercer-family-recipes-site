@@ -154,6 +154,7 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 
 <script>
 	import { FAVORITES_ID, deleteCollection, getCollections, type Collection } from '@utils/collections';
+	import { alertDialog, confirmDialog } from '@utils/dialog';
 
 	/**
 	 * "Your lists": a chip per collection, which filters "All recipes" down to that collection's
@@ -256,18 +257,29 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 		chips?.querySelector<HTMLElement>('.list-chip')?.focus();
 	});
 
-	deleteButton?.addEventListener('click', () => {
+	deleteButton?.addEventListener('click', async () => {
 		const id = selectedId();
 		const collection = getCollections().find((c) => c.id === id);
 		if (!collection || collection.id === FAVORITES_ID) return;
-		if (!confirm(`Delete the list "${collection.name}"? Its recipes stay on the site.`)) return;
+		const confirmed = await confirmDialog({
+			title: `Delete \u201c${collection.name}\u201d?`,
+			message: 'The list goes away, but its recipes stay on the site.',
+			confirmLabel: 'Delete list',
+			cancelLabel: 'Keep list',
+			danger: true,
+		});
+		if (!confirmed) return;
 		if (!deleteCollection(collection.id)) {
-			alert("Couldn't delete the list. This browser isn't letting the site store data.");
+			await alertDialog({
+				title: "Couldn't delete the list",
+				message: "This browser isn't letting the site store data.",
+			});
 			return;
 		}
 		setSelected(null);
-		// The row may be gone now (no lists left); keep focus somewhere sensible.
-		(chips?.querySelector<HTMLElement>('.list-chip') ?? heading)?.focus();
+		// The lists row is hidden once no lists are left; then the heading takes focus instead.
+		const firstChip = section?.hidden ? null : chips?.querySelector<HTMLElement>('.list-chip');
+		(firstChip ?? heading)?.focus();
 	});
 
 	if (heading) heading.tabIndex = -1;

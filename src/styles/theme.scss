@@ -69,6 +69,7 @@
         --color-link-hover: #4A2800;
         --color-focus: #17130C;
         --color-danger: #9E002D;
+        --color-backdrop: rgb(23 19 12 / 0.6);
     }
 
     @mixin dark-colors {
@@ -88,6 +89,7 @@
         --color-link-hover: #FFE0A3;
         --color-focus: #FFB51F;
         --color-danger: #FF8FA6;
+        --color-backdrop: rgb(0 0 0 / 0.75);
     }
 
     :root, [data-theme="light"] {

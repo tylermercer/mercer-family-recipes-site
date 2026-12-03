@@ -312,6 +312,46 @@
         }
     }
 
+    // Modal dialogs (src/utils/dialog.ts). Set apart by the backdrop and a --color-bg panel: no
+    // border, shadow, or radius. The dialog element itself is the clickable backdrop area, so the
+    // panel (the form) carries the padding.
+    .c-dialog {
+        inline-size: min(100% - 2 * var(--space-s), 32rem);
+        max-block-size: calc(100% - 2 * var(--space-s));
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background-color: var(--color-bg);
+        color: var(--color-text);
+
+        &::backdrop {
+            background-color: var(--color-backdrop);
+        }
+    }
+
+    .c-dialog-panel {
+        padding: var(--space-m);
+    }
+
+    .c-dialog-title {
+        font-size: var(--step-2);
+        line-height: var(--lh-2);
+        overflow-wrap: anywhere;
+    }
+
+    .c-dialog-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--space-2xs);
+        margin-block-start: var(--space-2xs);
+    }
+
+    // The page behind a modal doesn't scroll.
+    html:has(.c-dialog[open]) {
+        overflow: hidden;
+    }
+
     // Recipe body content rendered from the Google Docs.
     .e-content {
         // The page title is the only h1; headings inside a doc are sections.
