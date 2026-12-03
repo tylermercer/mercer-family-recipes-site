@@ -12,6 +12,8 @@ import {
   getCustomCollections,
   isInCollection,
   normalizeCollectionName,
+  renameCollection,
+  renameProblem,
   setInCollection,
 } from '@utils/collections';
 
@@ -286,5 +288,49 @@ describe('deleteCollection', () => {
   it('returns false when storage cannot be written', () => {
     const storage = throwingStorage(stored([{ id: 'list-a', name: 'Weeknight', recipeIds: [] }]));
     expect(deleteCollection('list-a', storage)).toBe(false);
+  });
+});
+
+describe('renameProblem / renameCollection', () => {
+  const storage = () =>
+    memoryStorage(
+      stored([
+        { id: FAVORITES_ID, name: FAVORITES_NAME, recipeIds: ['cake'] },
+        { id: 'list-a', name: 'Weeknight', recipeIds: ['pie'] },
+        { id: 'list-b', name: 'Soups', recipeIds: [] },
+      ]),
+    );
+
+  it('renames a collection, normalizing the name and keeping its recipes and place', () => {
+    const s = storage();
+    expect(renameProblem('list-a', '  Quick   dinners ', s)).toBeNull();
+    expect(renameCollection('list-a', '  Quick   dinners ', s)).toEqual({
+      collection: { id: 'list-a', name: 'Quick dinners', recipeIds: ['pie'] },
+    });
+    expect(getCollections(s).map((c) => c.name)).toEqual([FAVORITES_NAME, 'Quick dinners', 'Soups']);
+  });
+
+  it("allows changing only the case of a collection's own name", () => {
+    const s = storage();
+    expect(renameCollection('list-a', 'WEEKNIGHT', s)).toMatchObject({ collection: { name: 'WEEKNIGHT' } });
+  });
+
+  it.each([
+    ['blank', 'list-a', '   '],
+    ['taken', 'list-a', 'soups'],
+    ['taken', 'list-a', 'Favorites'],
+    ['missing', 'list-z', 'Anything'],
+    ['favorites', FAVORITES_ID, 'Loved'],
+  ])('refuses with "%s" (%s, %j)', (problem, id, name) => {
+    const s = storage();
+    const before = s.data.get(COLLECTIONS_KEY);
+    expect(renameProblem(id, name, s)).toBe(problem);
+    expect(renameCollection(id, name, s)).toEqual({ problem });
+    expect(s.data.get(COLLECTIONS_KEY)).toBe(before);
+  });
+
+  it('reports storage that cannot be written', () => {
+    const s = throwingStorage(stored([{ id: 'list-a', name: 'Weeknight', recipeIds: [] }]));
+    expect(renameCollection('list-a', 'Quick', s)).toEqual({ problem: 'storage' });
   });
 });

@@ -147,6 +147,44 @@ export function createCollection(name: string, storage: CollectionStorage = loca
   return saveCollections([...collections, collection], storage) ? collection : null;
 }
 
+export type RenameProblem = 'blank' | 'taken' | 'missing' | 'favorites' | 'storage';
+
+/**
+ * Why a collection couldn't be given this name, or null if it can. Checks the name as it will be
+ * saved (see normalizeCollectionName). A name is taken if another collection has it, ignoring case;
+ * changing only the case of a collection's own name is fine. Favorites keeps its name.
+ */
+export function renameProblem(
+  id: string,
+  name: string,
+  storage: CollectionStorage = localStorage,
+): Exclude<RenameProblem, 'storage'> | null {
+  if (id === FAVORITES_ID) return 'favorites';
+  const normalized = normalizeCollectionName(name);
+  if (!normalized) return 'blank';
+  const collections = getCollections(storage);
+  if (!collections.some((c) => c.id === id)) return 'missing';
+  const lower = normalized.toLocaleLowerCase();
+  return collections.some((c) => c.id !== id && c.name.toLocaleLowerCase() === lower) ? 'taken' : null;
+}
+
+/**
+ * Renames one of the user's collections. Returns the renamed collection, or the reason it wasn't
+ * renamed (see renameProblem; 'storage' if storage can't be written).
+ */
+export function renameCollection(
+  id: string,
+  name: string,
+  storage: CollectionStorage = localStorage,
+): { collection: Collection } | { problem: RenameProblem } {
+  const problem = renameProblem(id, name, storage);
+  if (problem) return { problem };
+  const collections = getCollections(storage);
+  const target = collections.find((c) => c.id === id)!;
+  target.name = normalizeCollectionName(name);
+  return saveCollections(collections, storage) ? { collection: target } : { problem: 'storage' };
+}
+
 /** Deletes one of the user's collections. Favorites can't be deleted. Returns whether it was deleted. */
 export function deleteCollection(id: string, storage: CollectionStorage = localStorage): boolean {
   if (id === FAVORITES_ID) return false;

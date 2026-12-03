@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { alertDialog, buildDialog, confirmDialog, showDialog } from '@utils/dialog';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { alertDialog, buildDialog, confirmDialog, promptDialog, showDialog } from '@utils/dialog';
 
 /**
  * jsdom has no <dialog> behavior, so this stands in for the parts the module relies on:
@@ -31,7 +31,10 @@ beforeAll(() => {
   document.addEventListener('submit', (event) => {
     const form = event.target as HTMLFormElement;
     if (form.getAttribute('method') !== 'dialog') return;
+    // A handler that cancelled the submit keeps the dialog open, as in browsers.
+    const cancelled = event.defaultPrevented;
     event.preventDefault();
+    if (cancelled) return;
     const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
     form.closest('dialog')?.close(submitter?.value ?? '');
   });
@@ -170,5 +173,74 @@ describe('showDialog', () => {
     const result = showDialog(parts);
     parts.dialog.close();
     expect(await result).toBe(false);
+  });
+});
+
+describe('promptDialog', () => {
+  function field() {
+    return openDialog().querySelector('input')!;
+  }
+
+  function submit() {
+    openDialog().querySelector('form')!.requestSubmit(buttonNamed('Rename'));
+  }
+
+  const base = { title: 'Rename list', label: 'Name', confirmLabel: 'Rename' };
+
+  it('labels the field, starts with the given text selected, and focuses it', () => {
+    void promptDialog({ ...base, value: 'Soups', maxLength: 60 });
+    const input = field();
+    expect(openDialog().getAttribute('role')).toBe('dialog');
+    expect(openDialog().querySelector(`label[for="${input.id}"]`)?.textContent).toBe('Name');
+    expect(input.value).toBe('Soups');
+    expect(input.maxLength).toBe(60);
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+  });
+
+  it('resolves to the text when confirmed', async () => {
+    const result = promptDialog({ ...base, value: 'Soups' });
+    field().value = 'Stews';
+    submit();
+    expect(await result).toBe('Stews');
+  });
+
+  it('resolves null when cancelled', async () => {
+    const result = promptDialog({ ...base, value: 'Soups' });
+    buttonNamed('Cancel').click();
+    expect(await result).toBeNull();
+  });
+
+  it('keeps the dialog open with an error tied to the field when validation fails', () => {
+    void promptDialog({ ...base, validate: (v) => (v.trim() ? null : 'Give the list a name.') });
+    submit();
+    const input = field();
+    const error = document.getElementById(input.getAttribute('aria-describedby')!)!;
+    expect(openDialog().open).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(error.textContent).toBe('Give the list a name.');
+    expect(error.hidden).toBe(false);
+    expect(error.getAttribute('aria-live')).toBe('assertive');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('clears the error once the text is edited, then accepts valid text', async () => {
+    const result = promptDialog({ ...base, validate: (v) => (v === 'ok' ? null : 'Nope.') });
+    submit();
+    const input = field();
+    input.value = 'ok';
+    input.dispatchEvent(new Event('input'));
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+    submit();
+    expect(await result).toBe('ok');
+  });
+
+  it('does not validate on cancel', async () => {
+    const validate = vi.fn(() => 'Nope.');
+    const result = promptDialog({ ...base, validate });
+    buttonNamed('Cancel').click();
+    expect(await result).toBeNull();
+    expect(validate).not.toHaveBeenCalled();
   });
 });

@@ -243,7 +243,7 @@ This is the signature interaction, so give it the most care.
 
 - **Favorites** (saved per browser in localStorage) get a small filled star after the title in `--color-accent-strong`, which keeps titles aligned. The homepage list moves them to the top in alphabetical order. On a recipe page the "Favorite" button sits under the meta line: pressed, it takes an accent fill and its outline star fills in, so the state isn't carried by color alone.
 
-- **Lists** are named collections, also saved per browser; Favorites is the built-in one. On a recipe page a secondary "Lists" button sits next to "Favorite". It shows a count when the recipe is in any lists. While open it takes the accent fill and its caret flips. Its panel opens in place below the buttons on a `--color-bg` fill, with a checkbox row per list and a "New list" field. The homepage shows a "Your lists" row of chips only once the user has made a list, with Favorites included. A chip filters "All recipes" to that list. The chosen chip gets an accent fill plus an underline.
+- **Lists** are named collections, also saved per browser; Favorites is the built-in one. On a recipe page a secondary "Lists" button sits next to "Favorite". It shows a count when the recipe is in any lists. While open it takes the accent fill and its caret flips. Its panel opens in place below the buttons on a `--color-bg` fill, with a checkbox row per list and a "New list" field. The homepage shows a "Your lists" row of chips only once the user has made a list, with Favorites included. A chip filters "All recipes" to that list. The chosen chip gets an accent fill plus an underline. While a list of the user's own is chosen, "Rename list" and "Delete list" sit by the heading.
 
 ### Tags and family chips
 
@@ -263,6 +263,7 @@ Use `confirmDialog` / `alertDialog` (`src/utils/dialog.ts`) instead of the brows
 - A `--color-bg` panel up to 32rem wide over a `--color-backdrop` scrim. No border, shadow, or radius. Title in the `h2` style; the message in body text.
 - Buttons at the bottom right: Cancel (secondary) first, then the action. Label the action with what it does ("Delete list"), not "OK". A destructive action uses the danger button and starts focus on Cancel.
 - Clicking the backdrop cancels. Closing returns focus to whatever opened the dialog.
+- `promptDialog` adds one labeled text field (bordered, like every input), focused with its text selected. Enter confirms. A validation error keeps the dialog open: the message shows under the field in `--color-danger`, which also colors the field's border, and it's announced and tied to the field with `aria-describedby`.
 
 ### Blockquotes, notes, and tips
 

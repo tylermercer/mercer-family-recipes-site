@@ -339,6 +339,16 @@
         overflow-wrap: anywhere;
     }
 
+    .c-dialog-error {
+        color: var(--color-danger);
+        font-weight: 600;
+    }
+
+    // A field in error takes the danger color on its border, with the message as the non-color cue.
+    .c-dialog input[aria-invalid="true"] {
+        border-color: var(--color-danger);
+    }
+
     .c-dialog-actions {
         display: flex;
         flex-wrap: wrap;
