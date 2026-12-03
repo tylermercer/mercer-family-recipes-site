@@ -5,6 +5,7 @@ import NavBar from '@components/NavBar.astro';
 import BackLink from '@components/BackLink.astro';
 import KeepAwakeToggle from '@components/KeepAwakeToggle.astro';
 import FavoriteButton from '@components/FavoriteButton.astro';
+import ListsMenu from '@components/ListsMenu.astro';
 import CopyIngredientsButton from '@components/CopyIngredientsButton.astro';
 import RecipeScaler from '@components/RecipeScaler.astro';
 import ShareButton from '@components/ShareButton.astro';
@@ -103,7 +104,9 @@ if (!recipe.isMock) {
 					</ul>
 				)}
 				<div class="u-hide-on-print" data-pagefind-ignore>
-					<FavoriteButton recipeId={recipe.id} />
+					<ListsMenu recipeId={recipe.id}>
+						<FavoriteButton recipeId={recipe.id} />
+					</ListsMenu>
 				</div>
 			</header>
 			<div class="recipe-tools l-stack l-space-2xs u-hide-on-print" data-pagefind-ignore>

@@ -1,23 +1,23 @@
-/**
- * Favorite recipes, kept per browser in localStorage (there are no accounts). Stored as a JSON
- * array of recipe ids (slugs), most recently favorited last.
- */
-export const FAVORITES_KEY = 'favorite-recipes';
+import {
+  FAVORITES_ID,
+  getCollection,
+  isInCollection,
+  setInCollection,
+  type CollectionStorage,
+} from '@utils/collections';
 
-type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
+/**
+ * Favorite recipes: the built-in Favorites collection (see collections.ts), kept per browser in
+ * localStorage. Ids are in the order they were favorited, most recent last.
+ */
 
 /** The favorited recipe ids. Missing, unreadable, or malformed storage reads as none. */
-export function getFavorites(storage: Storage = localStorage): string[] {
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(FAVORITES_KEY) ?? '[]');
-    return Array.isArray(parsed) ? [...new Set(parsed.filter((id): id is string => typeof id === 'string'))] : [];
-  } catch {
-    return [];
-  }
+export function getFavorites(storage: CollectionStorage = localStorage): string[] {
+  return getCollection(FAVORITES_ID, storage)?.recipeIds ?? [];
 }
 
-export function isFavorite(id: string, storage: Storage = localStorage): boolean {
-  return getFavorites(storage).includes(id);
+export function isFavorite(id: string, storage: CollectionStorage = localStorage): boolean {
+  return isInCollection(FAVORITES_ID, id, storage);
 }
 
 /**
@@ -25,15 +25,8 @@ export function isFavorite(id: string, storage: Storage = localStorage): boolean
  * the previous state if storage can't be written (private browsing, quota), so the UI doesn't
  * claim a change that wasn't saved.
  */
-export function setFavorite(id: string, favorite: boolean, storage: Storage = localStorage): boolean {
-  const current = getFavorites(storage);
-  const without = current.filter((existing) => existing !== id);
-  try {
-    storage.setItem(FAVORITES_KEY, JSON.stringify(favorite ? [...without, id] : without));
-    return favorite;
-  } catch {
-    return current.includes(id);
-  }
+export function setFavorite(id: string, favorite: boolean, storage: CollectionStorage = localStorage): boolean {
+  return setInCollection(FAVORITES_ID, id, favorite, storage);
 }
 
 /**
