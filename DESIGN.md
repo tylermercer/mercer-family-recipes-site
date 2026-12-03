@@ -36,6 +36,7 @@ Semantic tokens replace the generated Radix `--primary-*` / `--gray-*` scales. C
 | `--color-link-hover` | Link hover and active | `#4A2800` | `#FFE0A3` |
 | `--color-focus` | Focus ring | `#17130C` | `#FFB51F` |
 | `--color-danger` | Destructive actions and errors (darker than the current `#d3003c`, which is only 5.4:1) | `#9E002D` | `#FF8FA6` |
+| `--color-backdrop` | The dimmed page behind a modal dialog (never text) | `rgb(23 19 12 / 0.6)` | `rgb(0 0 0 / 0.75)` |
 
 > ⚠️ **The light-mode accent is a fill, never text.** `#F5A70A` on the paper background is only **2.0:1**, so it can't be used for text or thin lines; use `--color-accent-strong` for accent-colored lines in light mode. Accent fills don't need an outline as long as they carry their own high-contrast content: a button's dark label (9.2:1), a check mark inside a bordered checkbox. Never use an accent fill *alone* to signal state.
 
@@ -88,6 +89,7 @@ Theme switching keeps the existing mechanism: the system preference by default, 
         --color-link-hover: #4A2800;
         --color-focus: #17130C;
         --color-danger: #9E002D;
+        --color-backdrop: rgb(23 19 12 / 0.6);
     }
 
     @mixin dark-colors {
@@ -107,6 +109,7 @@ Theme switching keeps the existing mechanism: the system preference by default, 
         --color-link-hover: #FFE0A3;
         --color-focus: #FFB51F;
         --color-danger: #FF8FA6;
+        --color-backdrop: rgb(0 0 0 / 0.75);
     }
 
     :root, [data-theme="light"] { @include light-colors; }
@@ -251,6 +254,15 @@ Borderless square chips: `--color-surface` fill, `--color-text`, label voice, `#
 - `summary` uses the heading face at `--step-1`, 700, with a custom square marker (`▸` / `▾`) in `--color-accent-strong`.
 - Small disclosures, like a recipe's "More options" (which holds "Copy ingredient list" and "Reset checklist"), use `--step--1` and a 44px-tall summary.
 - Open state: the content is indented under the summary text. No bar or border.
+
+### Dialogs
+
+Use `confirmDialog` / `alertDialog` (`src/utils/dialog.ts`) instead of the browser's `confirm()` and `alert()`.
+
+- A native `<dialog>` opened as a modal, so the page behind it is inert and Escape cancels. It's `role="alertdialog"`, named by its title and described by its message.
+- A `--color-bg` panel up to 32rem wide over a `--color-backdrop` scrim. No border, shadow, or radius. Title in the `h2` style; the message in body text.
+- Buttons at the bottom right: Cancel (secondary) first, then the action. Label the action with what it does ("Delete list"), not "OK". A destructive action uses the danger button and starts focus on Cancel.
+- Clicking the backdrop cancels. Closing returns focus to whatever opened the dialog.
 
 ### Blockquotes, notes, and tips
 
