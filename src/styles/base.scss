@@ -19,6 +19,8 @@
 
     html {
         scroll-behavior: smooth;
+        // Scrolling to a focused element or an anchor keeps it above the cooking timer bar.
+        scroll-padding-block-end: var(--timer-bar-block-size, 0px);
         // Mobile Chrome flashes a translucent blue box over anything tapped, which tints the accent
         // fills an off-palette green. Native apps don't; hover and focus-visible styles still apply.
         -webkit-tap-highlight-color: transparent;
@@ -45,6 +47,9 @@
         -webkit-text-size-adjust: 100%;
         // .u-hero bands bleed to the viewport edges with 100vw, which counts the scrollbar.
         overflow-x: clip;
+        // Room for the cooking timer bar (CookingTimers.astro sets its height), so it never covers
+        // the end of the page.
+        padding-block-end: var(--timer-bar-block-size, 0px);
 
         @media (display-mode: standalone) {
             overscroll-behavior: none;
@@ -357,6 +362,45 @@
         margin-block-start: var(--space-2xs);
     }
 
+    // The timer dialog's time fields (timerDialog.ts): a borderless group of short number fields,
+    // each followed by its unit, so they read "30 Minutes".
+    .c-timer-time {
+        margin: 0;
+        padding: 0;
+        border: none;
+        min-inline-size: 0;
+
+        > legend {
+            padding: 0;
+            margin-block-end: var(--space-3xs);
+        }
+    }
+
+    .c-timer-time-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-s);
+    }
+
+    .c-timer-time-field {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        > input {
+            inline-size: calc(4ch + 2 * var(--space-xs) + 4px);
+            font-family: var(--font-heading);
+            font-size: var(--step-2);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums lining-nums;
+            text-align: end;
+        }
+
+        > .u-label {
+            color: var(--color-text);
+        }
+    }
+
     // The page behind a modal doesn't scroll.
     html:has(.c-dialog[open]) {
         overflow: hidden;
@@ -393,6 +437,39 @@
             padding-inline: 0.15em;
         }
 
+        // Durations that open the timer dialog (markDurations.ts, CookingTimers.astro). A button,
+        // since it starts an action, dressed as link text with a dotted underline. Browsers lay a
+        // button out as an inline block, so padding with a matching negative margin stretches the
+        // hit area to about 2em (36-40px) tall without moving the lines around it.
+        .c-duration {
+            display: inline;
+            min-block-size: 0;
+            padding: 0.2em 0;
+            margin: -0.2em 0;
+            border: none;
+            background: none;
+            color: var(--color-link);
+            font: inherit;
+            line-height: inherit;
+            text-align: inherit;
+            text-decoration-line: underline;
+            text-decoration-style: dotted;
+            text-decoration-thickness: max(2px, 0.1em);
+            text-underline-offset: 0.2em;
+            // When scrolled to (focus returning from the dialog), leave room for the focus ring.
+            scroll-margin-block: 0.5em;
+            // Recipe text: selectable like the words around it.
+            -webkit-user-select: text;
+            user-select: text;
+            cursor: pointer;
+
+            &:hover:not(:disabled) {
+                background: none;
+                color: var(--color-link-hover);
+                text-decoration-thickness: max(3px, 0.15em);
+            }
+        }
+
         // Ingredient checklist (GFM task lists): no dividers, padded rows,
         // tint + strikethrough when done, full-contrast text throughout.
         .contains-task-list {
@@ -424,6 +501,11 @@
                 text-decoration-line: line-through;
                 text-decoration-color: var(--color-accent-strong);
                 text-decoration-thickness: 2px;
+
+                // A button doesn't inherit the row's strikethrough, so it draws its own.
+                .c-duration {
+                    text-decoration: line-through solid var(--color-accent-strong) 2px;
+                }
             }
 
             // Notes nested under an ingredient keep normal bullets.
@@ -463,6 +545,18 @@
         }
 
         .e-content .task-list-item {
+            text-decoration: none !important;
+        }
+
+        // Durations print as the plain text they are.
+        body {
+            padding-block-end: 0;
+        }
+
+        .e-content .c-duration {
+            padding: 0;
+            margin: 0;
+            outline: none;
             text-decoration: none !important;
         }
     }

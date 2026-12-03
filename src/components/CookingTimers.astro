@@ -1,0 +1,429 @@
+---
+// Cooking timers: on a recipe page, durations in the text ("for 30-40 minutes") become buttons that
+// open a "Set a timer" dialog. Started timers show in a bar pinned to the bottom of the viewport,
+// on every page (it's in the shared layout), and persist in localStorage as end times, so they
+// survive reloads and moving between recipes. See DESIGN.md, "Cooking timers".
+---
+
+<section id="timer-bar" class="timer-bar u-hide-on-print" aria-label="Cooking timers" hidden>
+	<ul class="timer-list u-list-bare"></ul>
+</section>
+<!-- Only start, done, and cancel are announced; the countdown itself isn't (role="timer" is silent). -->
+<p id="timer-status" class="u-sr-only" role="status"></p>
+<p id="timer-alert" class="u-sr-only" aria-live="assertive"></p>
+
+<template id="timer-row">
+	<li class="timer" data-state="running">
+		<div class="timer-info">
+			<p class="timer-label"></p>
+			<p class="timer-source u-label" hidden><a href=""></a></p>
+		</div>
+		<p class="timer-time">
+			<span class="timer-clock" role="timer"></span>
+			<span class="timer-done-text">Done</span>
+			<span class="timer-paused-text u-label">Paused</span>
+		</p>
+		<div class="timer-controls">
+			<button type="button" class="button-secondary" data-action="pause">Pause</button>
+			<button type="button" class="button-secondary" data-action="add">+1 min</button>
+			<button type="button" class="button-secondary" data-action="dismiss">Cancel</button>
+		</div>
+	</li>
+</template>
+
+<script>
+	import { DURATION_BUTTON_CLASS, markDurations, stepTextAround } from '@utils/markDurations';
+	import { timerLabelFromStep } from '@utils/timerLabel';
+	import { timerSetupDialog } from '@utils/timerDialog';
+	import { createAlarm } from '@utils/timerAlarm';
+	import {
+		TIMERS_KEY,
+		addTime,
+		createTimer,
+		formatClock,
+		formatDuration,
+		isDone,
+		isPaused,
+		isRinging,
+		loadTimers,
+		pauseTimer,
+		remainingMs,
+		replaceTimer,
+		resumeTimer,
+		saveTimers,
+		type Timer,
+	} from '@utils/timers';
+
+	const TICK_MS = 250;
+
+	const alarm = createAlarm();
+	let timers: Timer[] = [];
+	let tick: number | null = null;
+	/** Timers whose "done" has been announced on this page. */
+	const announcedDone = new Set<string>();
+	/** The page's own title, put back once nothing is ringing. */
+	let pageTitle = document.title;
+	let titleIsOurs = false;
+
+	const bar = document.querySelector<HTMLElement>('#timer-bar')!;
+	const list = bar.querySelector<HTMLUListElement>('.timer-list')!;
+	const template = document.querySelector<HTMLTemplateElement>('#timer-row')!;
+	const status = document.querySelector<HTMLElement>('#timer-status')!;
+	const alertRegion = document.querySelector<HTMLElement>('#timer-alert')!;
+
+	function announce(region: HTMLElement, message: string) {
+		// Clear first, so the same message twice in a row is still announced.
+		region.textContent = '';
+		window.setTimeout(() => {
+			region.textContent = message;
+		}, 50);
+	}
+
+	function setText(element: Element, text: string) {
+		if (element.textContent !== text) element.textContent = text;
+	}
+
+	/** Makes the row for a timer; its contents are filled in by updateRow. */
+	function createRow(timer: Timer): HTMLLIElement {
+		const row = (template.content.firstElementChild as HTMLLIElement).cloneNode(true) as HTMLLIElement;
+		row.dataset.id = timer.id;
+		const labelId = `timer-label-${timer.id}`;
+		row.querySelector('.timer-label')!.id = labelId;
+		// Each control is described by its timer's label, so "Pause" is clear with several timers.
+		for (const button of row.querySelectorAll('button')) button.setAttribute('aria-describedby', labelId);
+		return row;
+	}
+
+	function updateRow(row: HTMLLIElement, timer: Timer, now: number) {
+		const state = isPaused(timer) ? 'paused' : isDone(timer, now) ? 'done' : 'running';
+		row.dataset.state = state;
+		setText(row.querySelector('.timer-label')!, timer.label);
+		setText(row.querySelector('.timer-clock')!, formatClock(remainingMs(timer, now)));
+
+		const source = row.querySelector<HTMLElement>('.timer-source')!;
+		const elsewhere = timer.source && timer.source.path !== location.pathname;
+		source.hidden = !elsewhere;
+		if (elsewhere) {
+			const link = source.querySelector('a')!;
+			link.href = timer.source!.path;
+			setText(link, timer.source!.title);
+		}
+
+		const pause = row.querySelector<HTMLButtonElement>('[data-action="pause"]')!;
+		pause.hidden = state === 'done';
+		setText(pause, state === 'paused' ? 'Resume' : 'Pause');
+		setText(row.querySelector('[data-action="dismiss"]')!, state === 'done' ? 'Dismiss' : 'Cancel');
+	}
+
+	/** Brings the bar in line with `timers`: rows added, removed, and updated in order. */
+	function render() {
+		const now = Date.now();
+		const rows = new Map([...list.querySelectorAll<HTMLLIElement>('.timer')].map((row) => [row.dataset.id!, row]));
+		const wanted = new Set(timers.map((timer) => timer.id));
+		for (const [id, row] of rows) if (!wanted.has(id)) row.remove();
+		timers.forEach((timer, index) => {
+			const row = rows.get(timer.id) ?? createRow(timer);
+			if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+			updateRow(row, timer, now);
+		});
+		bar.hidden = timers.length === 0;
+		updateBarSize();
+		updateAlarm(now);
+		scheduleTicks();
+	}
+
+	/**
+	 * Pads the page's end (and scroll-padding) by the bar's height, so it never covers content. Set
+	 * right away on each render, so a scroll straight after (below) already allows for it.
+	 */
+	function updateBarSize() {
+		const height = bar.hidden ? 0 : Math.ceil(bar.getBoundingClientRect().height);
+		document.documentElement.style.setProperty('--timer-bar-block-size', `${height}px`);
+	}
+
+	/** Rings while any timer has just finished; announces each finish once; shows it in the tab title. */
+	function updateAlarm(now: number) {
+		const ringing = timers.filter((timer) => isRinging(timer, now));
+		for (const timer of ringing) {
+			if (announcedDone.has(timer.id)) continue;
+			announcedDone.add(timer.id);
+			announce(alertRegion, `Timer done: ${timer.label}`);
+		}
+		if (ringing.length) {
+			alarm.start();
+			const first = ringing[0];
+			const title = `${formatClock(remainingMs(first, now))} Done: ${first.label}`;
+			if (!titleIsOurs) pageTitle = document.title;
+			titleIsOurs = true;
+			if (document.title !== title) document.title = title;
+		} else {
+			alarm.stop();
+			if (titleIsOurs) document.title = pageTitle;
+			titleIsOurs = false;
+		}
+	}
+
+	function onTick() {
+		const now = Date.now();
+		for (const timer of timers) {
+			const row = list.querySelector<HTMLLIElement>(`.timer[data-id="${CSS.escape(timer.id)}"]`);
+			if (row) updateRow(row, timer, now);
+		}
+		updateAlarm(now);
+	}
+
+	/** Ticks only while something on screen can change: a running or ringing timer. */
+	function scheduleTicks() {
+		const now = Date.now();
+		const active = timers.some((timer) => !isPaused(timer) && (!isDone(timer, now) || isRinging(timer, now)));
+		if (active && tick === null) tick = window.setInterval(onTick, TICK_MS);
+		if (!active && tick !== null) {
+			window.clearInterval(tick);
+			tick = null;
+		}
+	}
+
+	function commit(next: Timer[]) {
+		timers = next;
+		saveTimers(timers);
+		render();
+	}
+
+	function reload() {
+		timers = loadTimers();
+		for (const id of announcedDone) if (!timers.some((timer) => timer.id === id)) announcedDone.delete(id);
+		render();
+	}
+
+	// Controls in the bar.
+	list.addEventListener('click', (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
+		const row = button?.closest<HTMLLIElement>('.timer');
+		const timer = row && timers.find((t) => t.id === row.dataset.id);
+		if (!button || !row || !timer) return;
+		alarm.unlock();
+		const now = Date.now();
+		switch (button.dataset.action) {
+			case 'pause':
+				commit(replaceTimer(timers, isPaused(timer) ? resumeTimer(timer, now) : pauseTimer(timer, now)));
+				break;
+			case 'add':
+				announcedDone.delete(timer.id);
+				commit(replaceTimer(timers, addTime(timer, 60, now)));
+				break;
+			case 'dismiss': {
+				const done = isDone(timer, now);
+				// Keep keyboard focus in the bar: on the same control of the next timer, or the previous.
+				const neighbor = (row.nextElementSibling ?? row.previousElementSibling) as HTMLElement | null;
+				const hadFocus = row.contains(document.activeElement);
+				commit(timers.filter((t) => t.id !== timer.id));
+				if (!done) announce(status, `Timer cancelled: ${timer.label}`);
+				if (hadFocus && neighbor) {
+					const next = neighbor.querySelector<HTMLButtonElement>(`[data-action="${button.dataset.action}"]`);
+					next?.focus();
+				}
+				break;
+			}
+		}
+	});
+
+	// Durations in a recipe open the setup dialog.
+	async function openSetup(button: HTMLButtonElement) {
+		// The click is the user gesture that lets the alarm make sound later.
+		alarm.unlock();
+		const content = button.closest<HTMLElement>('.e-content');
+		const recipeTitle = content?.dataset.recipeTitle ?? '';
+		const step = stepTextAround(button);
+		const result = await timerSetupDialog({
+			min: Number(button.dataset.timerMin),
+			max: Number(button.dataset.timerMax),
+			label: timerLabelFromStep(step.text, step.start, step.end),
+			fallbackLabel: recipeTitle || undefined,
+		});
+		if (!result) return;
+		alarm.unlock();
+		const timer = createTimer(
+			{
+				seconds: result.seconds,
+				label: result.label,
+				source: recipeTitle ? { title: recipeTitle, path: location.pathname } : undefined,
+			},
+			Date.now(),
+		);
+		// Pick up timers changed in another tab before adding this one.
+		timers = loadTimers();
+		commit([...timers, timer]);
+		// Focus went back to the duration; the bar that just appeared may now cover it.
+		if (document.activeElement === button) button.scrollIntoView({ block: 'nearest' });
+		announce(status, `Timer started: ${timer.label}, ${formatDuration(result.seconds)}.`);
+	}
+
+	document.addEventListener('click', (event) => {
+		const button = (event.target as Element | null)?.closest?.<HTMLButtonElement>(`.${DURATION_BUTTON_CLASS}`);
+		if (button) void openSetup(button);
+	});
+
+	function markRecipe() {
+		const content = document.querySelector('.e-content');
+		if (content) markDurations(content);
+	}
+
+	// After a reload or on a new page, sound needs a fresh gesture: take the first one while timers run.
+	function unlockOnInteraction() {
+		if (timers.length) alarm.unlock();
+	}
+	document.addEventListener('pointerdown', unlockOnInteraction, { capture: true });
+	document.addEventListener('keydown', unlockOnInteraction, { capture: true });
+
+	// Keep the page's end clear of the bar as its height changes (a label wrapping on rotate, say).
+	new ResizeObserver(updateBarSize).observe(bar);
+
+	// Background tabs throttle intervals; catch up as soon as the page is visible again.
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') onTick();
+	});
+	// Another tab started, paused, or dismissed a timer.
+	window.addEventListener('storage', (event) => {
+		if (event.key === TIMERS_KEY || event.key === null) reload();
+	});
+	// A page restored from the back/forward cache shows whatever timers it had when left.
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) {
+			markRecipe();
+			reload();
+		}
+	});
+	window.addEventListener('pagehide', () => alarm.stop());
+
+	markRecipe();
+	reload();
+</script>
+
+<style>
+	/* Pinned to the bottom of the viewport, full width, like Innerhelm's audio player. A solid
+	   --color-surface fill set off by a 1px rule (the footer-style divider DESIGN.md allows); no
+	   shadow. body is padded by the bar's height (base.scss), so it never covers the page's end. */
+	.timer-bar {
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: 0;
+		z-index: 10;
+		max-block-size: 60dvh;
+		overflow-y: auto;
+		padding: var(--space-2xs) var(--space-s) calc(var(--space-2xs) + env(safe-area-inset-bottom, 0px));
+		background-color: var(--color-surface);
+		border-block-start: 1px solid var(--color-rule);
+		/* Stays put, rather than cross-fading, when moving between pages. */
+		view-transition-name: timer-bar;
+	}
+
+	.timer-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3xs);
+		max-inline-size: calc(65ch + 2 * var(--space-m));
+		margin-inline: auto;
+	}
+
+	/* Narrow: label and time on one line, controls below. Wide: all on one line. */
+	.timer {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'info time'
+			'controls controls';
+		align-items: center;
+		gap: var(--space-3xs) var(--space-s);
+		padding: var(--space-3xs) var(--space-2xs);
+	}
+
+	@media (min-width: 40rem) {
+		.timer {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			grid-template-areas: 'info time controls';
+		}
+	}
+
+	.timer-info {
+		grid-area: info;
+		min-inline-size: 0;
+	}
+
+	.timer-label {
+		font-family: var(--font-heading);
+		font-weight: 700;
+		line-height: var(--lh-1);
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+
+	.timer-time {
+		grid-area: time;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		font-family: var(--font-heading);
+		font-size: var(--step-4);
+		font-weight: 800;
+		line-height: 1;
+		/* Digits don't jiggle as they count down. */
+		font-variant-numeric: tabular-nums lining-nums;
+		white-space: nowrap;
+	}
+
+	.timer-controls {
+		grid-area: controls;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--space-3xs);
+	}
+
+	.timer-done-text,
+	.timer-paused-text {
+		display: none;
+	}
+
+	/* Paused: the clock stays, with "Paused" under it, so it isn't carried by anything subtle. */
+	.timer[data-state='paused'] .timer-paused-text {
+		display: block;
+	}
+
+	/* Done: an accent fill plus the word "Done" in place of the clock (not color alone). */
+	.timer[data-state='done'] {
+		background-color: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.timer[data-state='done'] .timer-clock {
+		display: none;
+	}
+
+	.timer[data-state='done'] .timer-done-text {
+		display: block;
+	}
+
+	.timer[data-state='done'] :is(.u-label, a) {
+		color: var(--color-on-accent);
+	}
+
+	/* On the accent fill, controls take the page color, inverting on hover like other buttons. */
+	.timer[data-state='done'] button {
+		background-color: var(--color-bg);
+		color: var(--color-text);
+	}
+
+	.timer[data-state='done'] button:hover {
+		background-color: var(--color-text);
+		color: var(--color-bg);
+	}
+
+	/* The dark-mode focus color is the accent itself, so on the accent fill the ring goes dark. */
+	.timer[data-state='done'] :focus-visible {
+		outline-color: var(--color-on-accent);
+	}
+</style>

@@ -63,6 +63,7 @@ Ratios below are WCAG 2.x contrast ratios.
 | `rule` on `bg` | 3.7 | 3.9 | 3:1 |
 | `text` / `text-muted` / `link` on `pattern` | 14.0 / 7.2 / 6.4 ⚠️ | 12.8 / 8.3 / 9.0 | 7:1 |
 | `accent` on `bg` | 2.0 ⚠️ | 10.7 | fill only |
+| `on-accent` (focus ring on a done timer) on `accent` | 9.2 | 10.7 | 3:1 |
 
 If a token changes, re-check it against every background it can sit on.
 
@@ -265,6 +266,18 @@ Use `confirmDialog` / `alertDialog` (`src/utils/dialog.ts`) instead of the brows
 - Clicking the backdrop cancels. Closing returns focus to whatever opened the dialog.
 - `promptDialog` adds one labeled text field (bordered, like every input), focused with its text selected. Enter confirms. A validation error keeps the dialog open: the message shows under the field in `--color-danger`, which also colors the field's border, and it's announced and tied to the field with `aria-describedby`.
 
+### Cooking timers
+
+Durations in a recipe ("for 30-40 minutes") start timers, which then count down in a bar pinned to the bottom of the screen on every page (`CookingTimers.astro`, in the shared layout).
+
+- **Duration phrases** are found in the browser (`parseDurations`, `markDurations`), so with JavaScript off, in print, and in the Pagefind index they're plain text. Each becomes a `<button class="c-duration">` (it starts an action, so it isn't a link) that reads as inline link text: `--color-link`, a **dotted** underline (`max(2px, 0.1em)`, so the dots are visible) that thickens on hover with `--color-link-hover`, and the standard focus ring. The dotted line is what sets it apart from a real link. Padding with a matching negative margin stretches its hit area to about 2em tall without moving the surrounding lines. In a checked ingredient row it draws the row's strikethrough itself, and tapping it never toggles the row.
+- **The setup dialog** is the standard dialog with time fields and a label. The fields are short bordered inputs in the heading face at `--step-2`, tabular figures, each followed by its unit ("30 Minutes"), grouped under a "Time" legend in a borderless fieldset. Hours appear only for an hour or more; seconds only for short or uneven times. A range starts at its low end, and the dialog says so ("The recipe says 30–40 minutes, so this starts at 30 minutes."). The label is prefilled with the step's sentence, cut to about 48 characters. The buttons are "Cancel" and "Start timer". Errors (zero, over 24 hours, not a whole number) follow the dialog's error pattern.
+- **The bar:** fixed to the bottom, full width, a solid `--color-surface` fill with a `1px --color-rule` line on top (the footer-style divider). It has no shadow, and its padding includes `env(safe-area-inset-bottom)`. The page's bottom padding and `scroll-padding` grow by the bar's height, so it never covers the end of a page or a focused element. It has `view-transition-name: timer-bar`, so it stays put between pages, and it isn't printed.
+- **Each timer** shows its label in the heading face at 700 (two lines at most). On another page it also shows the recipe's title as a link back, in the label voice. The time left is in the heading face at `--step-4`, 800, with tabular figures, so it can be read from across the counter. The controls are secondary buttons: Pause/Resume, "+1 min", and Cancel. When the bar is narrow, the label and time share a line and the controls go below. When it's wide, everything sits on one line.
+- **Paused** shows "Paused" under the clock in the label voice.
+- **Done** fills the row with `--color-accent` and `--color-on-accent` text, and replaces the clock with the word "Done", so the state isn't shown by color alone. Its controls become "+1 min" (which restarts it with one minute) and "Dismiss", on a `--color-bg` fill with `--color-text` text that inverts on hover. On that fill the focus ring is drawn in `--color-on-accent`, because the dark-mode focus color is the accent itself. A finished timer beeps (Web Audio, no files) and vibrates for up to two minutes, and the tab title shows "0:00 Done: …" until it's dismissed or goes quiet.
+- **Screen readers:** the clock is `role="timer"` and isn't announced as it counts down. Starting a timer and cancelling one are announced in a polite live region. A timer finishing is announced in an assertive one.
+
 ### Blockquotes, notes, and tips
 
 `--color-surface` fill, `3px solid var(--color-accent-strong)` on the left, no radius, padding `--space-s`.
@@ -313,7 +326,7 @@ Recipes get printed, so print gets real styles (adapted from Innerhelm):
 
 - White background and black text, ignoring the theme.
 - Links print in black with the URL hidden.
-- Hide the nav, search, keep-awake, copy ingredient list, reset checklist, theme toggle, "See also", and tag chips.
+- Hide the nav, search, keep-awake, copy ingredient list, reset checklist, theme toggle, "See also", tag chips, and the cooking timer bar. Duration buttons print as plain text.
 - Show checkboxes as empty 2px squares so a printed recipe works as a checklist.
 - Keep each `h2` with its list (`break-after: avoid-page`), and avoid breaking inside list items.
 
