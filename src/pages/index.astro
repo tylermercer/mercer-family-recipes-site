@@ -88,6 +88,7 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 				<h2 id="all-recipes-heading" class="u-break-words">All recipes</h2>
 				<div class="l-cluster l-space-2xs" id="list-actions" hidden>
 					<button type="button" class="button-secondary" id="show-all-recipes">Show all recipes</button>
+					<button type="button" class="button-secondary" id="rename-list" hidden>Rename list</button>
 					<button type="button" class="button-danger" id="delete-list" hidden>Delete list</button>
 				</div>
 			</div>
@@ -153,8 +154,16 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 </style>
 
 <script>
-	import { FAVORITES_ID, deleteCollection, getCollections, type Collection } from '@utils/collections';
-	import { alertDialog, confirmDialog } from '@utils/dialog';
+	import {
+		FAVORITES_ID,
+		MAX_NAME_LENGTH,
+		deleteCollection,
+		getCollections,
+		renameCollection,
+		renameProblem,
+		type Collection,
+	} from '@utils/collections';
+	import { alertDialog, confirmDialog, promptDialog } from '@utils/dialog';
 
 	/**
 	 * "Your lists": a chip per collection, which filters "All recipes" down to that collection's
@@ -169,6 +178,7 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 	const actions = document.getElementById('list-actions');
 	const showAll = document.getElementById('show-all-recipes');
 	const deleteButton = document.getElementById('delete-list');
+	const renameButton = document.getElementById('rename-list');
 	const emptyNote = document.getElementById('list-empty');
 	const defaultHeading = heading?.textContent ?? 'All recipes';
 
@@ -242,6 +252,7 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 		if (heading) heading.textContent = selected ? selected.name : defaultHeading;
 		if (actions) actions.hidden = !selected;
 		if (deleteButton) deleteButton.hidden = !selected || selected.id === FAVORITES_ID;
+		if (renameButton) renameButton.hidden = !selected || selected.id === FAVORITES_ID;
 		if (emptyNote) emptyNote.hidden = !selected || shown > 0;
 	}
 
@@ -255,6 +266,38 @@ const tags = countTags(allRecipes.map((r) => r.data.tags));
 	showAll?.addEventListener('click', () => {
 		setSelected(null);
 		chips?.querySelector<HTMLElement>('.list-chip')?.focus();
+	});
+
+	renameButton?.addEventListener('click', async () => {
+		const id = selectedId();
+		const collection = getCollections().find((c) => c.id === id);
+		if (!collection || collection.id === FAVORITES_ID) return;
+		const name = await promptDialog({
+			title: 'Rename list',
+			label: 'Name',
+			value: collection.name,
+			maxLength: MAX_NAME_LENGTH,
+			confirmLabel: 'Rename',
+			validate: (value) => {
+				switch (renameProblem(collection.id, value)) {
+					case 'blank':
+						return 'Give the list a name.';
+					case 'taken':
+						return 'You already have a list with that name.';
+					default:
+						return null;
+				}
+			},
+		});
+		if (name === null) return;
+		const result = renameCollection(collection.id, name);
+		if ('problem' in result && result.problem === 'storage') {
+			await alertDialog({
+				title: "Couldn't rename the list",
+				message: "This browser isn't letting the site store data.",
+			});
+		}
+		render();
 	});
 
 	deleteButton?.addEventListener('click', async () => {

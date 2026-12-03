@@ -150,3 +150,78 @@ export async function alertDialog(options: AlertDialogOptions, doc: Document = d
   );
   await showDialog(parts, doc);
 }
+
+export interface PromptDialogOptions {
+  title: string;
+  message?: string;
+  /** The field's visible label. */
+  label: string;
+  /** The field's starting text, selected so typing replaces it. */
+  value?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  maxLength?: number;
+  /**
+   * Checks the text when the user confirms. Return an error message to keep the dialog open and
+   * show it under the field, or null to accept.
+   */
+  validate?: (value: string) => string | null;
+}
+
+/**
+ * Asks the user for a line of text. Resolves to the text if they confirm (and it passes validate),
+ * or null if they cancel. An error is tied to the field (aria-invalid, aria-describedby), announced,
+ * and cleared as soon as they edit.
+ */
+export function promptDialog(options: PromptDialogOptions, doc: Document = document): Promise<string | null> {
+  const parts = buildDialog(
+    { ...options, cancelLabel: options.cancelLabel ?? 'Cancel', role: 'dialog' },
+    doc,
+  );
+  const { dialog, form, body } = parts;
+  const id = dialog.getAttribute('aria-labelledby')!.replace(/-title$/, '');
+
+  const label = element(doc, 'label', { htmlFor: `${id}-field`, className: 'u-label', textContent: options.label });
+  const input = element(doc, 'input', {
+    type: 'text',
+    id: `${id}-field`,
+    name: 'value',
+    value: options.value ?? '',
+    autocomplete: 'off',
+    autofocus: true,
+  });
+  input.setAttribute('enterkeyhint', 'done');
+  if (options.maxLength) input.maxLength = options.maxLength;
+  const error = element(doc, 'p', { id: `${id}-error`, className: 'c-dialog-error' });
+  error.setAttribute('aria-live', 'assertive');
+  error.hidden = true;
+  body.append(label, input, error);
+  body.hidden = false;
+  // The field takes first focus, not the button.
+  parts.confirmButton.autofocus = false;
+
+  function setError(message: string | null) {
+    error.textContent = message ?? '';
+    error.hidden = !message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', error.id);
+    } else {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  }
+
+  input.addEventListener('input', () => setError(null));
+  form.addEventListener('submit', (event) => {
+    const message = options.validate?.(input.value) ?? null;
+    if (!message) return;
+    event.preventDefault();
+    setError(message);
+    input.focus();
+  });
+  const opened = showDialog(parts, doc);
+  // Select the starting text, so typing replaces it.
+  input.select();
+  return opened.then((confirmed) => (confirmed ? input.value : null));
+}
