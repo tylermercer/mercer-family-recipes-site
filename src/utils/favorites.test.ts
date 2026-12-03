@@ -1,31 +1,40 @@
 import { describe, it, expect, vi } from 'vitest';
-import { FAVORITES_KEY, favoritesFirst, getFavorites, isFavorite, setFavorite } from '@utils/favorites';
+import { COLLECTIONS_KEY, FAVORITES_ID, LEGACY_FAVORITES_KEY, getCollection } from '@utils/collections';
+import { favoritesFirst, getFavorites, isFavorite, setFavorite } from '@utils/favorites';
 
-function memoryStorage(initial?: string) {
-  const data = new Map<string, string>();
-  if (initial !== undefined) data.set(FAVORITES_KEY, initial);
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
   return {
     data,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
   };
 }
 
+function withFavorites(raw: string) {
+  return memoryStorage({ [COLLECTIONS_KEY]: `{"collections":[{"id":"${FAVORITES_ID}","name":"Favorites","recipeIds":${raw}}]}` });
+}
+
 describe('getFavorites', () => {
-  it('reads stored ids', () => {
-    expect(getFavorites(memoryStorage('["a","b"]'))).toEqual(['a', 'b']);
+  it('reads the Favorites collection', () => {
+    expect(getFavorites(withFavorites('["a","b"]'))).toEqual(['a', 'b']);
+  });
+
+  it('reads favorites saved before collections existed', () => {
+    expect(getFavorites(memoryStorage({ [LEGACY_FAVORITES_KEY]: '["a","b"]' }))).toEqual(['a', 'b']);
   });
 
   it.each([
-    ['nothing stored', undefined],
-    ['invalid JSON', '{nope'],
-    ['a non-array', '{"a":1}'],
-  ])('reads %s as no favorites', (_, stored) => {
-    expect(getFavorites(memoryStorage(stored))).toEqual([]);
+    ['nothing stored', {}],
+    ['invalid JSON', { [COLLECTIONS_KEY]: '{nope' }],
+    ['a non-array legacy value', { [LEGACY_FAVORITES_KEY]: '{"a":1}' }],
+  ])('reads %s as no favorites', (_, initial) => {
+    expect(getFavorites(memoryStorage(initial))).toEqual([]);
   });
 
   it('drops non-string entries and duplicates', () => {
-    expect(getFavorites(memoryStorage('["a",1,null,"a","b"]'))).toEqual(['a', 'b']);
+    expect(getFavorites(withFavorites('["a",1,null,"a","b"]'))).toEqual(['a', 'b']);
   });
 
   it('reads as none when storage throws', () => {
@@ -34,30 +43,37 @@ describe('getFavorites', () => {
         throw new Error('blocked');
       }),
       setItem: vi.fn(),
+      removeItem: vi.fn(),
     };
     expect(getFavorites(storage)).toEqual([]);
   });
 });
 
 describe('setFavorite / isFavorite', () => {
-  it('adds and removes a favorite', () => {
+  it('adds and removes a favorite in the Favorites collection', () => {
     const storage = memoryStorage();
     expect(setFavorite('pie', true, storage)).toBe(true);
     expect(isFavorite('pie', storage)).toBe(true);
+    expect(getCollection(FAVORITES_ID, storage)?.recipeIds).toEqual(['pie']);
     expect(setFavorite('pie', false, storage)).toBe(false);
     expect(isFavorite('pie', storage)).toBe(false);
-    expect(storage.data.get(FAVORITES_KEY)).toBe('[]');
   });
 
   it('does not duplicate an existing favorite, and moves it to the end', () => {
-    const storage = memoryStorage('["pie","cake"]');
+    const storage = withFavorites('["pie","cake"]');
+    setFavorite('pie', true, storage);
+    expect(getFavorites(storage)).toEqual(['cake', 'pie']);
+  });
+
+  it('keeps legacy favorites when adding a new one', () => {
+    const storage = memoryStorage({ [LEGACY_FAVORITES_KEY]: '["cake"]' });
     setFavorite('pie', true, storage);
     expect(getFavorites(storage)).toEqual(['cake', 'pie']);
   });
 
   it('reports the unchanged state when storage cannot be written', () => {
     const storage = {
-      getItem: () => '["pie"]',
+      ...withFavorites('["pie"]'),
       setItem: vi.fn(() => {
         throw new Error('quota');
       }),

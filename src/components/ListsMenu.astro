@@ -1,0 +1,275 @@
+---
+// The recipe page's "Lists" menu: a toggle that sits after whatever is slotted in (the Favorite
+// button), and a panel under them for adding this recipe to the user's own named collections or
+// making a new one. Favorites is a collection too, but it has its own button, so it isn't repeated
+// here. Collections live in this browser's localStorage, so the whole thing stays hidden until the
+// script finds storage it can use.
+interface Props {
+	recipeId: string;
+}
+
+const { recipeId } = Astro.props;
+---
+
+<div class="lists-menu l-stack l-space-xs" data-recipe-id={recipeId}>
+	<div class="l-cluster l-space-2xs">
+		<slot />
+		<button
+			type="button"
+			class="button-secondary lists-toggle"
+			aria-expanded="false"
+			aria-controls="lists-panel"
+			hidden
+		>
+			<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+				<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" />
+			</svg>
+			<span>Lists<span class="lists-count"></span></span>
+			<svg class="lists-caret" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+				<path fill="currentColor" d="M5 8h14l-7 8z" />
+			</svg>
+		</button>
+	</div>
+
+	<div id="lists-panel" class="lists-panel l-stack l-space-s" hidden>
+		<fieldset class="lists-fieldset l-stack l-space-3xs" hidden>
+			<legend class="u-label">Save this recipe to</legend>
+			<ul class="lists-options u-list-bare"></ul>
+		</fieldset>
+		<p class="lists-empty u-label" hidden>
+			You don't have any lists yet. Make one to group recipes, like "Weeknight dinners" or "Holidays".
+		</p>
+		<form class="lists-new l-stack l-space-3xs">
+			<label class="u-label" for="new-list-name">New list</label>
+			<div class="l-cluster l-space-2xs">
+				<input
+					id="new-list-name"
+					class="lists-new-name"
+					type="text"
+					name="name"
+					maxlength="60"
+					autocomplete="off"
+					enterkeyhint="done"
+					required
+				/>
+				<button type="submit" class="button-secondary">Create and add</button>
+			</div>
+		</form>
+		<p class="lists-status u-label" role="status"></p>
+	</div>
+</div>
+
+<script>
+	import {
+		createCollection,
+		getCustomCollections,
+		isInCollection,
+		MAX_NAME_LENGTH,
+		setInCollection,
+	} from '@utils/collections';
+	import { confirmHaptic } from '@utils/haptics';
+	import { requestPersistentStorage } from '@utils/persistentStorage';
+
+	const SAVE_FAILED = "Couldn't save. This browser isn't letting the site store data.";
+
+	function setStatus(root: HTMLElement, message: string, isError = false) {
+		const status = root.querySelector<HTMLElement>('.lists-status')!;
+		status.textContent = message;
+		status.classList.toggle('u-danger', isError);
+	}
+
+	/** Redraws the checkboxes and the toggle's count from storage. */
+	function render(root: HTMLElement) {
+		const recipeId = root.dataset.recipeId!;
+		const collections = getCustomCollections();
+		const options = root.querySelector<HTMLUListElement>('.lists-options')!;
+		const focusedId = (document.activeElement as HTMLInputElement | null)?.dataset?.collectionId;
+
+		options.replaceChildren(
+			...collections.map((collection) => {
+				const item = document.createElement('li');
+				const label = document.createElement('label');
+				label.className = 'lists-option';
+				const checkbox = document.createElement('input');
+				checkbox.type = 'checkbox';
+				checkbox.dataset.collectionId = collection.id;
+				checkbox.checked = collection.recipeIds.includes(recipeId);
+				const name = document.createElement('span');
+				name.textContent = collection.name;
+				label.append(checkbox, name);
+				item.append(label);
+				return item;
+			}),
+		);
+		if (focusedId) options.querySelector<HTMLInputElement>(`[data-collection-id="${CSS.escape(focusedId)}"]`)?.focus();
+
+		root.querySelector<HTMLElement>('.lists-fieldset')!.hidden = collections.length === 0;
+		root.querySelector<HTMLElement>('.lists-empty')!.hidden = collections.length > 0;
+
+		const count = collections.filter((c) => c.recipeIds.includes(recipeId)).length;
+		const countEl = root.querySelector<HTMLElement>('.lists-count')!;
+		countEl.textContent = count > 0 ? ` (${count})` : '';
+		const toggle = root.querySelector<HTMLButtonElement>('.lists-toggle')!;
+		toggle.setAttribute(
+			'aria-label',
+			count > 0 ? `Lists, this recipe is in ${count} ${count === 1 ? 'list' : 'lists'}` : 'Lists',
+		);
+	}
+
+	function setOpen(root: HTMLElement, open: boolean) {
+		root.querySelector<HTMLButtonElement>('.lists-toggle')!.setAttribute('aria-expanded', String(open));
+		root.querySelector<HTMLElement>('.lists-panel')!.hidden = !open;
+		if (!open) setStatus(root, '');
+	}
+
+	function saved() {
+		confirmHaptic();
+		// Ask the browser not to clear saved lists (Firefox shows a prompt).
+		void requestPersistentStorage();
+	}
+
+	function init() {
+		for (const root of document.querySelectorAll<HTMLElement>('.lists-menu')) {
+			const recipeId = root.dataset.recipeId;
+			if (!recipeId) continue;
+			try {
+				localStorage.getItem('test');
+			} catch {
+				continue; // No storage, so nothing to save lists to.
+			}
+			render(root);
+			const toggle = root.querySelector<HTMLButtonElement>('.lists-toggle')!;
+			toggle.hidden = false;
+			if (root.dataset.ready) continue;
+			root.dataset.ready = 'true';
+
+			const panel = root.querySelector<HTMLElement>('.lists-panel')!;
+			const form = root.querySelector<HTMLFormElement>('.lists-new')!;
+			const nameInput = root.querySelector<HTMLInputElement>('.lists-new-name')!;
+			nameInput.maxLength = MAX_NAME_LENGTH;
+
+			toggle.addEventListener('click', () => {
+				const open = toggle.getAttribute('aria-expanded') !== 'true';
+				if (open) render(root);
+				setOpen(root, open);
+			});
+
+			// Escape closes the panel from anywhere inside it, and returns focus to the toggle.
+			panel.addEventListener('keydown', (event) => {
+				if (event.key !== 'Escape') return;
+				setOpen(root, false);
+				toggle.focus();
+			});
+
+			panel.addEventListener('change', (event) => {
+				const checkbox = event.target;
+				if (!(checkbox instanceof HTMLInputElement) || !checkbox.dataset.collectionId) return;
+				const want = checkbox.checked;
+				const now = setInCollection(checkbox.dataset.collectionId, recipeId, want);
+				if (now !== want) {
+					checkbox.checked = now;
+					setStatus(root, SAVE_FAILED, true);
+					return;
+				}
+				setStatus(root, '');
+				if (now) saved();
+				render(root);
+			});
+
+			form.addEventListener('submit', (event) => {
+				event.preventDefault();
+				const collection = createCollection(nameInput.value);
+				if (!collection) {
+					setStatus(root, nameInput.value.trim() ? SAVE_FAILED : 'Give the list a name.', true);
+					nameInput.focus();
+					return;
+				}
+				const alreadyIn = isInCollection(collection.id, recipeId);
+				if (!alreadyIn && !setInCollection(collection.id, recipeId, true)) {
+					setStatus(root, SAVE_FAILED, true);
+					return;
+				}
+				nameInput.value = '';
+				render(root);
+				setStatus(root, alreadyIn ? `Already in ${collection.name}.` : `Added to ${collection.name}.`);
+				saved();
+				// The Favorite button shows Favorites; let it catch up if that was the name typed.
+				window.dispatchEvent(new Event('collectionschange'));
+			});
+		}
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init);
+	} else {
+		init();
+	}
+
+	// A page restored from the back/forward cache, or a change in another tab, may leave it stale.
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) init();
+	});
+	window.addEventListener('storage', () => document.querySelectorAll<HTMLElement>('.lists-menu').forEach(render));
+</script>
+
+<style>
+	.lists-toggle svg {
+		flex: none;
+	}
+
+	.lists-caret {
+		margin-inline-start: -0.15em;
+	}
+
+	/* The caret flips while open, so the state isn't carried by the fill alone. */
+	.lists-toggle[aria-expanded='true'] {
+		background-color: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.lists-toggle[aria-expanded='true'] .lists-caret {
+		rotate: 180deg;
+	}
+
+	/* On the title band, the panel takes the page color, like the chips do. */
+	.lists-panel {
+		background-color: var(--color-bg);
+		padding: var(--space-s);
+	}
+
+	.lists-fieldset {
+		border: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.lists-fieldset legend {
+		padding: 0;
+		margin-block-end: var(--space-3xs);
+	}
+
+	/* The whole row is the hit target, at least 44px tall. */
+	.lists-panel :global(.lists-option) {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		min-block-size: 44px;
+		padding-inline: var(--space-2xs);
+		margin-inline: calc(-1 * var(--space-2xs));
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+
+	.lists-panel :global(.lists-option:hover) {
+		background-color: var(--color-accent-soft);
+	}
+
+	.lists-new-name {
+		flex: 1 1 12rem;
+		min-inline-size: 0;
+	}
+
+	.lists-status:empty {
+		display: none;
+	}
+</style>

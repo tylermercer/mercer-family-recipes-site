@@ -1,5 +1,5 @@
 ---
-// Toggles whether this recipe is a favorite (saved in this browser). Hidden until the script runs,
+// Toggles whether this recipe is in the built-in Favorites collection (saved in this browser). Hidden until the script runs,
 // since it needs localStorage. The label stays "Favorite"; aria-pressed and the filled star carry
 // the state, so it isn't color alone.
 interface Props {
@@ -28,6 +28,7 @@ const { recipeId } = Astro.props;
 <script>
 	import { isFavorite, setFavorite } from '@utils/favorites';
 	import { confirmHaptic } from '@utils/haptics';
+	import { requestPersistentStorage } from '@utils/persistentStorage';
 
 	function render(button: HTMLButtonElement) {
 		const id = button.dataset.recipeId!;
@@ -52,7 +53,11 @@ const { recipeId } = Astro.props;
 				const saved = setFavorite(id, next);
 				button.setAttribute('aria-pressed', String(saved));
 				// A tick to confirm it was saved (Android; iOS can't vibrate). Unfavoriting stays quiet.
-				if (next && saved) confirmHaptic();
+				if (next && saved) {
+					confirmHaptic();
+					// Ask the browser not to clear saved recipes (Firefox shows a prompt).
+					void requestPersistentStorage();
+				}
 			});
 		}
 	}
@@ -67,6 +72,9 @@ const { recipeId } = Astro.props;
 	window.addEventListener('pageshow', (event) => {
 		if (event.persisted) initFavoriteButtons();
 	});
+	// The lists menu can add to Favorites (by name), and another tab can change it.
+	window.addEventListener('collectionschange', initFavoriteButtons);
+	window.addEventListener('storage', initFavoriteButtons);
 </script>
 
 <style>
