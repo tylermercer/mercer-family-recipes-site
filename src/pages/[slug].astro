@@ -128,7 +128,8 @@ if (!recipe.isMock) {
 			<p id="recipe-scaler-note" class="u-label u-hide-on-print" hidden>
 				Only the ingredient list is scaled. Adjust amounts in the steps, cooking times, and pan sizes yourself.
 			</p>
-			<div class="e-content l-prose">
+			<!-- The title names timers started from this recipe's durations (CookingTimers.astro). -->
+			<div class="e-content l-prose" data-recipe-title={recipe.data.title}>
 				{Content ? <Content /> : (
 					<div>
 						<p>Ingredients:</p>

@@ -2,6 +2,7 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import '@fontsource-variable/figtree';
 import '@styles/index.scss';
+import CookingTimers from '@components/CookingTimers.astro';
 
 const SITE_NAME = 'Family Recipes';
 const DEFAULT_DESCRIPTION = 'Recipes from across the Mercer family, ready to cook from.';
@@ -107,6 +108,8 @@ const themeColors = { light: '#FFFDF7', dark: '#14110C' };
 	</head>
 	<body>
 		<slot />
+		<!-- On every page, so timers started on one recipe keep counting (and ringing) on the next. -->
+		<CookingTimers />
 		{import.meta.env.DEV ? (
 			// In dev the worker would cache Vite's bundles and serve stale copies after a re-bundle,
 			// so don't register it, and clear out any worker and caches left from a production build.
