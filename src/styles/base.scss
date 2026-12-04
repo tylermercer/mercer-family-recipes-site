@@ -406,6 +406,40 @@
         overflow: hidden;
     }
 
+    // Durations that open the timer dialog (markDurations.ts, CookingTimers.astro). A button,
+    // since it starts an action, dressed as link text with a dotted underline. Browsers lay a
+    // button out as an inline block, so padding with a matching negative margin stretches the
+    // hit area to about 2em (36-40px) tall without moving the lines around it. In the recipe and in
+    // step-by-step mode (StepByStep.astro).
+    .c-duration {
+        display: inline;
+        min-block-size: 0;
+        padding: 0.2em 0;
+        margin: -0.2em 0;
+        border: none;
+        background: none;
+        color: var(--color-link);
+        font: inherit;
+        line-height: inherit;
+        text-align: inherit;
+        text-decoration-line: underline;
+        text-decoration-style: dotted;
+        text-decoration-thickness: max(2px, 0.1em);
+        text-underline-offset: 0.2em;
+        // When scrolled to (focus returning from the dialog), leave room for the focus ring.
+        scroll-margin-block: 0.5em;
+        // Recipe text: selectable like the words around it.
+        -webkit-user-select: text;
+        user-select: text;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: none;
+            color: var(--color-link-hover);
+            text-decoration-thickness: max(3px, 0.15em);
+        }
+    }
+
     // Recipe body content rendered from the Google Docs.
     .e-content {
         // The page title is the only h1; headings inside a doc are sections.
@@ -435,39 +469,6 @@
             color: var(--color-text);
             font-weight: 700;
             padding-inline: 0.15em;
-        }
-
-        // Durations that open the timer dialog (markDurations.ts, CookingTimers.astro). A button,
-        // since it starts an action, dressed as link text with a dotted underline. Browsers lay a
-        // button out as an inline block, so padding with a matching negative margin stretches the
-        // hit area to about 2em (36-40px) tall without moving the lines around it.
-        .c-duration {
-            display: inline;
-            min-block-size: 0;
-            padding: 0.2em 0;
-            margin: -0.2em 0;
-            border: none;
-            background: none;
-            color: var(--color-link);
-            font: inherit;
-            line-height: inherit;
-            text-align: inherit;
-            text-decoration-line: underline;
-            text-decoration-style: dotted;
-            text-decoration-thickness: max(2px, 0.1em);
-            text-underline-offset: 0.2em;
-            // When scrolled to (focus returning from the dialog), leave room for the focus ring.
-            scroll-margin-block: 0.5em;
-            // Recipe text: selectable like the words around it.
-            -webkit-user-select: text;
-            user-select: text;
-            cursor: pointer;
-
-            &:hover:not(:disabled) {
-                background: none;
-                color: var(--color-link-hover);
-                text-decoration-thickness: max(3px, 0.15em);
-            }
         }
 
         // Ingredient checklist (GFM task lists): no dividers, padded rows,

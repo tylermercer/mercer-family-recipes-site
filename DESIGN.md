@@ -278,6 +278,16 @@ Durations in a recipe ("for 30-40 minutes") start timers, which then count down 
 - **Done** fills the row with `--color-accent` and `--color-on-accent` text, and replaces the clock with the word "Done", so the state isn't shown by color alone. Its controls become "+1 min" (which restarts it with one minute) and "Dismiss", on a `--color-bg` fill with `--color-text` text that inverts on hover. On that fill the focus ring is drawn in `--color-on-accent`, because the dark-mode focus color is the accent itself. A finished timer beeps (Web Audio, no files) and vibrates for up to two minutes, and the tab title shows "0:00 Done: …" until it's dismissed or goes quiet.
 - **Screen readers:** the clock is `role="timer"` and isn't announced as it counts down. Starting a timer and cancelling one are announced in a polite live region. A timer finishing is announced in an assertive one.
 
+### Step-by-step mode
+
+A recipe's steps one at a time, large, filling the screen (`StepByStep.astro`), for cooking from a phone across the counter. A secondary "Step by step" button opens it from the recipe tools row. The button only appears when the recipe has steps.
+
+- **Finding steps** (`recipeSteps`, in the browser): each numbered-list item is a step, from the first numbered list up to the next heading as high as the one above it (so "Flavor variations" isn't more steps). Subheadings between the lists ("Make the crust") show above their steps, in the label voice, but only when there's more than one. A bold lead-in ("**Bake:**") becomes the step's title, in the heading face at `--step-3`, 800. A recipe without numbered lists uses the paragraphs after its ingredient checklist, broken between sentences into steps of about 200 characters.
+- **Layout:** a `--color-bg` layer over the whole viewport (and real fullscreen where the browser allows it). The recipe title and a square close button sit at the top. Under them is a progress bar of square segments, one per step: reached segments in `--color-accent-strong`, the rest in `--color-accent-soft`. It's decoration, since the count says the same in words. The step is centered at `--step-2`, about 32ch wide, and scrolls on its own if it's long. At the bottom are "Back" (secondary), the count ("2 of 16") in the heading face, and "Next" (primary), which reads "Done" on the last step.
+- **It sits under the cooking timer bar**, not in the top layer, so running timers stay visible and usable. Its end is padded by the bar's height. Durations in a step start timers as they do on the page. The page's `<main>` is inert while it's open.
+- **Getting around:** the buttons, the left and right arrow keys, or swiping sideways. Escape or the close button returns focus to the "Step by step" button. Reopening picks up at the same step. The screen stays awake while it's open.
+- **Screen readers:** it's a `role="dialog"` named by the recipe title. Each step is read out as it comes up, starting with "Step 2 of 16."
+
 ### Blockquotes, notes, and tips
 
 `--color-surface` fill, `3px solid var(--color-accent-strong)` on the left, no radius, padding `--space-s`.
@@ -326,7 +336,7 @@ Recipes get printed, so print gets real styles (adapted from Innerhelm):
 
 - White background and black text, ignoring the theme.
 - Links print in black with the URL hidden.
-- Hide the nav, search, keep-awake, copy ingredient list, reset checklist, theme toggle, "See also", tag chips, and the cooking timer bar. Duration buttons print as plain text.
+- Hide the nav, search, keep-awake, step-by-step mode, copy ingredient list, reset checklist, theme toggle, "See also", tag chips, and the cooking timer bar. Duration buttons print as plain text.
 - Show checkboxes as empty 2px squares so a printed recipe works as a checklist.
 - Keep each `h2` with its list (`break-after: avoid-page`), and avoid breaking inside list items.
 

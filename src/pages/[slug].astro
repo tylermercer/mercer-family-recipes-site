@@ -9,6 +9,7 @@ import ListsMenu from '@components/ListsMenu.astro';
 import CopyIngredientsButton from '@components/CopyIngredientsButton.astro';
 import RecipeScaler from '@components/RecipeScaler.astro';
 import ShareButton from '@components/ShareButton.astro';
+import StepByStep from '@components/StepByStep.astro';
 import { contributorPath } from '@utils/contributorSlug';
 import { tagPath } from '@utils/tags';
 import { recipeDescription } from '@utils/recipeDescription';
@@ -112,6 +113,11 @@ if (!recipe.isMock) {
 			<div class="recipe-tools l-stack l-space-2xs u-hide-on-print" data-pagefind-ignore>
 				<RecipeScaler />
 				<div class="l-cluster l-space-m recipe-tools-row">
+					<!-- Shown by StepByStep.astro once it finds the recipe's steps. -->
+					<button type="button" class="button-secondary" aria-haspopup="dialog" data-step-mode-open hidden>
+						<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M3 6h10M3 12h10M3 18h10M17 7l4 5-4 5"/></svg>
+						Step by step
+					</button>
 					<KeepAwakeToggle />
 					<!-- Shown once a script reveals one of the buttons inside. -->
 					<details class="recipe-more" hidden>
@@ -153,6 +159,8 @@ if (!recipe.isMock) {
 			)}
 		</article>
 	</main>
+	<!-- Outside <main>, which is made inert while it's open. -->
+	<StepByStep title={recipe.data.title} />
 
 	<script>
 		function initCheckboxes() {
