@@ -1,0 +1,387 @@
+---
+// Step-by-step mode: a recipe's steps one at a time, large, filling the screen, for cooking from a
+// phone across the counter. Opened by a [data-step-mode-open] button, which stays hidden unless the
+// recipe has steps (recipeSteps.ts finds them in the browser, so without JavaScript there's no
+// button). See DESIGN.md, "Step-by-step mode".
+//
+// It's a fixed layer under the cooking timer bar rather than a modal <dialog>, which would sit in
+// the top layer and hide running timers. The page's <main> is made inert while it's open.
+interface Props {
+	/** The recipe's title, shown at the top. */
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<div
+	id="step-mode"
+	class="step-mode"
+	role="dialog"
+	aria-labelledby="step-mode-title"
+	aria-describedby="step-mode-step"
+	data-recipe-title={title}
+	data-pagefind-ignore
+	hidden
+>
+	<div class="step-mode-top">
+		<div class="step-mode-header">
+			<p id="step-mode-title" class="step-mode-title">{title}</p>
+			<button type="button" class="button-secondary step-mode-close" data-step-mode-close>
+				<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path fill="none" stroke="currentColor" stroke-width="2.2" d="m5 5 14 14M19 5 5 19"/></svg>
+				<span class="u-sr-only">Close step by step</span>
+			</button>
+		</div>
+		<!-- Decoration: the count below says the same in words. -->
+		<ol class="step-mode-progress u-list-bare" aria-hidden="true"></ol>
+	</div>
+
+	<div class="step-mode-stage">
+		<!-- Read out as each step comes up. -->
+		<div id="step-mode-step" class="step-mode-step" aria-live="polite">
+			<p class="u-sr-only step-mode-sr-count"></p>
+			<p class="u-label step-mode-section" hidden></p>
+			<h2 class="step-mode-step-title" hidden></h2>
+			<div class="step-mode-body"></div>
+		</div>
+	</div>
+
+	<div class="step-mode-nav">
+		<button type="button" class="button-secondary step-mode-prev" data-step-mode-prev>
+			<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M15 5 8 12l7 7"/></svg>
+			Back
+		</button>
+		<p class="step-mode-count"><span class="step-mode-current">1</span> of <span class="step-mode-total">1</span></p>
+		<button type="button" class="step-mode-next" data-step-mode-next>
+			<span class="step-mode-next-label">Next</span>
+			<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="m9 5 7 7-7 7"/></svg>
+		</button>
+	</div>
+</div>
+
+<script>
+	import { recipeSteps, type RecipeStep } from '@utils/recipeSteps';
+	import { markDurations } from '@utils/markDurations';
+	import { requestScreenWakeLock, releaseScreenWakeLock } from '@utils/wakeLock';
+
+	/** How far a swipe has to go sideways to change steps, in CSS pixels. */
+	const SWIPE_DISTANCE = 60;
+
+	const layer = document.querySelector<HTMLElement>('#step-mode');
+	const content = document.querySelector<HTMLElement>('.e-content');
+	const openButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-step-mode-open]')];
+
+	if (layer && content) {
+		const progress = layer.querySelector<HTMLOListElement>('.step-mode-progress')!;
+		const stage = layer.querySelector<HTMLElement>('.step-mode-stage')!;
+		const srCount = layer.querySelector<HTMLElement>('.step-mode-sr-count')!;
+		const sectionEl = layer.querySelector<HTMLElement>('.step-mode-section')!;
+		const titleEl = layer.querySelector<HTMLElement>('.step-mode-step-title')!;
+		const body = layer.querySelector<HTMLElement>('.step-mode-body')!;
+		const currentEl = layer.querySelector<HTMLElement>('.step-mode-current')!;
+		const totalEl = layer.querySelector<HTMLElement>('.step-mode-total')!;
+		const prev = layer.querySelector<HTMLButtonElement>('[data-step-mode-prev]')!;
+		const next = layer.querySelector<HTMLButtonElement>('[data-step-mode-next]')!;
+		const nextLabel = layer.querySelector<HTMLElement>('.step-mode-next-label')!;
+		const close = layer.querySelector<HTMLButtonElement>('[data-step-mode-close]')!;
+		const main = document.querySelector('main');
+
+		let steps: RecipeStep[] = recipeSteps(content);
+		let index = 0;
+		let opener: HTMLElement | null = null;
+		let wakeLock: WakeLockSentinel | null = null;
+		let enteredFullscreen = false;
+
+		for (const button of openButtons) button.hidden = steps.length === 0;
+
+		function render() {
+			const step = steps[index];
+			const total = steps.length;
+			srCount.textContent = `Step ${index + 1} of ${total}.`;
+			sectionEl.textContent = step.section ?? '';
+			sectionEl.hidden = !step.section;
+			titleEl.textContent = step.title ?? '';
+			titleEl.hidden = !step.title;
+			body.replaceChildren(step.content.cloneNode(true));
+			// Durations in the step start timers here too (CookingTimers.astro); running it again on
+			// copies that already have their buttons adds none.
+			markDurations(body);
+			currentEl.textContent = String(index + 1);
+			totalEl.textContent = String(total);
+
+			if (progress.children.length !== total) {
+				progress.replaceChildren(...steps.map(() => document.createElement('li')));
+			}
+			[...progress.children].forEach((segment, i) => segment.classList.toggle('is-reached', i <= index));
+
+			prev.disabled = index === 0;
+			nextLabel.textContent = index === total - 1 ? 'Done' : 'Next';
+			stage.scrollTop = 0;
+		}
+
+		function go(to: number) {
+			if (to < 0) return;
+			if (to >= steps.length) {
+				closeMode();
+				return;
+			}
+			if (to === index) return;
+			index = to;
+			render();
+			// A disabled button drops focus; keep it on the other one.
+			if (document.activeElement === prev && prev.disabled) next.focus();
+		}
+
+		async function keepAwake() {
+			if (wakeLock || layer!.hidden) return;
+			wakeLock = await requestScreenWakeLock();
+			wakeLock?.addEventListener('release', () => {
+				wakeLock = null;
+			});
+		}
+
+		function openMode(from: HTMLElement) {
+			// Pick up anything the page has changed since it loaded.
+			steps = recipeSteps(content!);
+			if (!steps.length) return;
+			index = Math.min(index, steps.length - 1);
+			opener = from;
+			layer!.hidden = false;
+			if (main) main.inert = true;
+			render();
+			next.focus();
+			void keepAwake();
+			// Hide the browser's own bars too, where that's allowed (not on iPhones).
+			const root = document.documentElement;
+			if (!document.fullscreenElement && root.requestFullscreen && document.fullscreenEnabled) {
+				root.requestFullscreen({ navigationUI: 'hide' }).then(
+					() => (enteredFullscreen = true),
+					() => {},
+				);
+			}
+		}
+
+		function closeMode() {
+			layer!.hidden = true;
+			if (main) main.inert = false;
+			void releaseScreenWakeLock(wakeLock);
+			wakeLock = null;
+			if (enteredFullscreen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+			enteredFullscreen = false;
+			opener?.focus();
+		}
+
+		for (const button of openButtons) button.addEventListener('click', () => openMode(button));
+		close.addEventListener('click', closeMode);
+		prev.addEventListener('click', () => go(index - 1));
+		next.addEventListener('click', () => go(index + 1));
+
+		document.addEventListener('keydown', (event) => {
+			if (layer.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+			const target = event.target instanceof Element ? event.target : null;
+			// Leave keys alone in the timer dialog and in fields.
+			if (target?.closest('dialog, input, textarea, select, [contenteditable]')) return;
+			if (event.key === 'Escape') closeMode();
+			else if (event.key === 'ArrowRight') go(index + 1);
+			else if (event.key === 'ArrowLeft') go(index - 1);
+			else return;
+			event.preventDefault();
+		});
+
+		// Swiping sideways changes steps; up and down still scroll a long one (touch-action: pan-y).
+		let swipeStart: { x: number; y: number; id: number } | null = null;
+		stage.addEventListener('pointerdown', (event) => {
+			if (event.pointerType === 'mouse') return;
+			swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+		});
+		stage.addEventListener('pointerup', (event) => {
+			if (!swipeStart || swipeStart.id !== event.pointerId) return;
+			const dx = event.clientX - swipeStart.x;
+			const dy = event.clientY - swipeStart.y;
+			swipeStart = null;
+			if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+			// Swipe left for the next step, like turning a page. Past the last one it doesn't close.
+			if (dx < 0 && index < steps.length - 1) go(index + 1);
+			else if (dx > 0) go(index - 1);
+		});
+		stage.addEventListener('pointercancel', () => {
+			swipeStart = null;
+		});
+
+		// The browser drops the wake lock when the tab is hidden; take it again on return.
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') void keepAwake();
+		});
+		// Leaving fullscreen some other way (Escape, a system gesture) leaves step mode open.
+		document.addEventListener('fullscreenchange', () => {
+			if (!document.fullscreenElement) enteredFullscreen = false;
+		});
+		// Restored from the back/forward cache: the page shows as it was left.
+		window.addEventListener('pagehide', () => {
+			if (!layer.hidden) closeMode();
+		});
+	}
+</script>
+
+<style>
+	/* Fills the viewport, under the cooking timer bar (z-index 10) and above the page. A --color-bg
+	   layer, like a dialog's panel, with no border or shadow. Its end is padded by the timer bar's
+	   height, so the controls stay clear of it. */
+	.step-mode {
+		--step-mode-gutter: max(var(--space-s), (100% - 48rem) / 2);
+		position: fixed;
+		inset: 0;
+		z-index: 9;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--color-bg);
+		color: var(--color-text);
+		padding-block-start: env(safe-area-inset-top, 0px);
+		padding-block-end: max(var(--timer-bar-block-size, 0px), env(safe-area-inset-bottom, 0px));
+		overscroll-behavior: contain;
+	}
+
+	.step-mode[hidden] {
+		display: none;
+	}
+
+	.step-mode-top {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2xs);
+		padding: var(--space-xs) var(--step-mode-gutter) 0;
+	}
+
+	.step-mode-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-s);
+	}
+
+	.step-mode-title {
+		min-inline-size: 0;
+		font-family: var(--font-heading);
+		font-size: var(--step-1);
+		font-weight: 700;
+		line-height: var(--lh-1);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.step-mode-close {
+		flex-shrink: 0;
+		inline-size: 44px;
+		padding: 0;
+	}
+
+	/* One square-ended segment per step: reached ones in the accent line color, the rest tinted. */
+	.step-mode-progress {
+		display: flex;
+		gap: 3px;
+		block-size: 5px;
+	}
+
+	.step-mode-progress > :global(li) {
+		flex: 1;
+		background-color: var(--color-accent-soft);
+	}
+
+	.step-mode-progress > :global(li.is-reached) {
+		background-color: var(--color-accent-strong);
+	}
+
+	/* The step, centered, scrolling on its own if it's too long for the screen. */
+	.step-mode-stage {
+		flex: 1;
+		display: flex;
+		min-block-size: 0;
+		overflow-y: auto;
+		padding: var(--space-m) var(--step-mode-gutter);
+		touch-action: pan-y;
+	}
+
+	.step-mode-step {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-xs);
+		/* Auto margins center it without clipping its top when it overflows. */
+		margin: auto;
+		max-inline-size: 32ch;
+		text-align: center;
+		text-wrap: pretty;
+	}
+
+	.step-mode-step-title {
+		font-size: var(--step-3);
+		line-height: var(--lh-3);
+		font-weight: 800;
+		text-wrap: balance;
+	}
+
+	.step-mode-body {
+		font-size: var(--step-2);
+		line-height: 1.4;
+	}
+
+	.step-mode-body :global(p + p) {
+		margin-block-start: var(--space-xs);
+	}
+
+	/* A list inside a step reads as a list, not as centered lines. */
+	.step-mode-body :global(:is(ul, ol)) {
+		display: inline-block;
+		margin-block-start: var(--space-2xs);
+		text-align: start;
+	}
+
+	.step-mode-body :global(img) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+
+	.step-mode-nav {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: var(--space-s);
+		padding: var(--space-xs) var(--step-mode-gutter) var(--space-s);
+	}
+
+	.step-mode-prev,
+	.step-mode-next {
+		min-block-size: 56px;
+		font-size: var(--step-0);
+	}
+
+	.step-mode-prev {
+		justify-self: start;
+		padding-inline-start: var(--space-2xs);
+	}
+
+	.step-mode-next {
+		justify-self: end;
+		padding-inline-end: var(--space-2xs);
+	}
+
+	.step-mode-count {
+		font-family: var(--font-heading);
+		font-size: var(--step-1);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums lining-nums;
+		white-space: nowrap;
+	}
+
+	/* The page behind doesn't scroll. */
+	:global(html:has(.step-mode:not([hidden]))) {
+		overflow: hidden;
+	}
+
+	@media print {
+		.step-mode {
+			display: none;
+		}
+	}
+</style>

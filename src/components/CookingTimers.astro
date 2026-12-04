@@ -231,8 +231,8 @@
 	async function openSetup(button: HTMLButtonElement) {
 		// The click is the user gesture that lets the alarm make sound later.
 		alarm.unlock();
-		const content = button.closest<HTMLElement>('.e-content');
-		const recipeTitle = content?.dataset.recipeTitle ?? '';
+		// The recipe's content, or step-by-step mode (StepByStep.astro), carries its title.
+		const recipeTitle = button.closest<HTMLElement>('[data-recipe-title]')?.dataset.recipeTitle ?? '';
 		const step = stepTextAround(button);
 		const result = await timerSetupDialog({
 			min: Number(button.dataset.timerMin),
