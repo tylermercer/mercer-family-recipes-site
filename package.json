@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator",
-    "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh"
+    "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh",
+    "prune-assets-cache": "tsx scripts/prune-assets-cache.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
@@ -49,6 +50,7 @@
     "fontaine": "^1.1.0",
     "jsdom": "^30.0.1",
     "pagefind": "^1.6.0",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11",
     "wrangler": "^4.172.0"
