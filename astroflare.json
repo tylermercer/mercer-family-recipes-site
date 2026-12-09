@@ -4,7 +4,11 @@
     "0006-astro-sessions-off": "applied",
     "0017-page-metadata": "applied-differently",
     "0018-theme-color-meta": "applied",
+    "0019-structured-data": "declined",
     "0021-pwa-icons-manifest": "applied-differently",
-    "0024-service-worker-offline": "applied-differently"
+    "0022-sitemap": "declined",
+    "0024-service-worker-offline": "applied-differently",
+    "0027-og-images": "applied-differently",
+    "0029-anti-linkrot": "declined"
   }
 }
