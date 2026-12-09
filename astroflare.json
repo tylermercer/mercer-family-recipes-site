@@ -1,0 +1,10 @@
+{
+  "template": "https://github.com/tylermercer/astro-cloudflare-starter",
+  "recipes": {
+    "0006-astro-sessions-off": "applied-differently",
+    "0017-page-metadata": "applied-differently",
+    "0018-theme-color-meta": "applied",
+    "0021-pwa-icons-manifest": "applied-differently",
+    "0024-service-worker-offline": "applied-differently"
+  }
+}
