@@ -1,6 +1,6 @@
 // @ts-check
 import cloudflare from "@astrojs/cloudflare";
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import { FontaineTransform } from 'fontaine';
 import { unified } from '@astrojs/markdown-remark';
 import remarkEmdash from './lib/plugins/remark/emdash.js';
@@ -10,6 +10,16 @@ import serviceWorker from './src/integrations/service-worker.ts';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://familyrecipes.tylermercer.net',
+  env: {
+    schema: {
+      // The commit being built, logged in the browser console. Set by CI.
+      PUBLIC_COMMIT_HASH: envField.string({ context: "client", access: "public", optional: true }),
+      // Set by CI when building a pull request's preview deploy (see src/utils/env.ts).
+      IS_PR_DEPLOY: envField.boolean({ context: "client", access: "public", default: false }),
+      // Set when a coding agent builds the site to check its work.
+      CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
+    },
+  },
   // The site doesn't use Astro.session. Without this, the adapter adds a SESSION KV binding to the
   // built wrangler config, which Workers Previews (PR deploys) don't have, so they fail to deploy.
   session: false,
