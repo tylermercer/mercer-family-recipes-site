@@ -84,8 +84,10 @@ export function timerSetupDialog(options: TimerSetupOptions, doc: Document = doc
   );
   const { dialog, form, body } = parts;
   const id = dialog.getAttribute('aria-labelledby')!.replace(/-title$/, '');
-  const create = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}) =>
-    Object.assign(doc.createElement(tag), props);
+  const create = <K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    props: Partial<HTMLElementTagNameMap[K]> = {},
+  ): HTMLElementTagNameMap[K] => Object.assign(doc.createElement(tag), props);
 
   const fieldset = create('fieldset', { className: 'c-timer-time' });
   fieldset.append(create('legend', { className: 'u-label', textContent: 'Time' }));

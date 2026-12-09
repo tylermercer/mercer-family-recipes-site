@@ -10,10 +10,11 @@ import { extractHashtags } from './extractHashtags';
 import type { Contributor } from '@utils/contributors';
 import { uniqueTags } from '@utils/tags';
 
+/** Read from the build's environment, so any may be missing: the loader then logs an error and loads nothing. */
 export interface GoogleDriveLoaderOptions {
-  folderId: string;
-  serviceAccountEmail: string;
-  privateKey: string;
+  folderId: string | undefined;
+  serviceAccountEmail: string | undefined;
+  privateKey: string | undefined;
 }
 
 const DEFAULT_CONTRIBUTOR: Contributor = 'Mom & Dad';
