@@ -24,8 +24,8 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# cache folder
-.cache/
+# build caches (such as rendered OG images), saved between CI runs
+assets-cache/
 
 # wrangler local dev folder
 .wrangler/
