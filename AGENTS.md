@@ -27,6 +27,10 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 
 `favicon.ico`, the web app manifest icons (`pwa-*.png`, `maskable-icon-512x512.png`) and `apple-touch-icon-180x180.png` in `public/` are generated from `public/app-icon.svg` by `@vite-pwa/assets-generator`. After changing the SVG, run `pnpm generate-pwa-assets` and commit the results. The browser-tab icon, `public/favicon.svg`, is drawn separately.
 
+## Page Metadata
+
+`src/layouts/Base.astro` writes each page's `<title>`, description, canonical link, and Open Graph and Twitter tags for link previews. Pass `title` (the page's own; `formatPageTitle` adds " · " and the site name, and the home page leaves it out), `description` (defaults to `SITE_DESCRIPTION` in `src/site.ts`), `ogType="article"` and `modified` for recipes, and up to two `details` pairs for Slack. Every page shares one preview image, `public/og-image.png`. The whole site is `noindex` (in `Base.astro` and `public/_headers`), so there's no per-page option. The service worker's `pageTitleFromDocumentTitle` undoes the title format: change both together.
+
 ## Utility Functions (src/utils)
 
 The `src/utils` directory contains various helper and utility functions, with each function typically residing in its own TypeScript file.

@@ -1,3 +1,5 @@
+import { SITE_NAME } from '../site';
+
 /**
  * Pure routing decisions for the service worker (src/service-worker.ts), kept here so they can be
  * unit tested without a worker environment.
@@ -82,8 +84,8 @@ export function pageCacheKeys(requestUrl: string): string[] {
 	return keys;
 }
 
-/** Strips the " · Family Recipes" suffix Base.astro adds, for listing cached pages by name. */
-export function pageTitleFromDocumentTitle(documentTitle: string, siteName = 'Family Recipes'): string {
+/** Strips the " · Family Recipes" suffix Base.astro adds (formatPageTitle), for listing cached pages by name. */
+export function pageTitleFromDocumentTitle(documentTitle: string, siteName = SITE_NAME): string {
 	const title = documentTitle.trim();
 	const suffix = ` · ${siteName}`;
 	return title.endsWith(suffix) ? title.slice(0, -suffix.length).trim() : title;
