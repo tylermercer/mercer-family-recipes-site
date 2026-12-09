@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator",
     "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh",
-    "prune-assets-cache": "tsx scripts/prune-assets-cache.ts"
+    "prune-assets-cache": "tsx scripts/prune-assets-cache.ts",
+    "worktree": "bash scripts/worktree.sh"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
