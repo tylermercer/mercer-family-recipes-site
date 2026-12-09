@@ -1,5 +1,5 @@
 ---
-import { getCollection, getEntries, render } from 'astro:content';
+import { getCollection, getEntries, render, type CollectionEntry } from 'astro:content';
 import Layout from '@layouts/Base.astro';
 import NavBar from '@components/NavBar.astro';
 import BackLink from '@components/BackLink.astro';
@@ -18,42 +18,40 @@ import { recipeTitleTransitionName } from '@utils/recipeTitleTransitionName';
 export async function getStaticPaths() {
   const recipes = await getCollection('recipes');
   if (recipes.length === 0) {
-    return [
-      {
-        params: { slug: 'sample-recipe' },
-        props: {
-          recipe: {
-            id: 'sample-recipe',
-            data: {
-              title: "Grandma's Chocolate Chip Cookies",
-              lastModified: new Date(),
-              driveUrl: 'https://docs.google.com/document/d/sample/edit',
-            },
-            isMock: true,
-          },
-        },
+    // A build without Google Drive access (no credentials) has no recipes: build one sample page.
+    const sample: CollectionEntry<'recipes'> = {
+      id: 'sample-recipe',
+      collection: 'recipes',
+      data: {
+        title: "Grandma's Chocolate Chip Cookies",
+        lastModified: new Date(),
+        driveUrl: 'https://docs.google.com/document/d/sample/edit',
+        contributor: 'Mom & Dad',
+        tags: [],
+        relatedRecipes: [],
       },
-    ];
+    };
+    return [{ params: { slug: sample.id }, props: { recipe: sample, isMock: true } }];
   }
   return recipes.map((recipe) => ({
     params: { slug: recipe.id },
-    props: { recipe },
+    props: { recipe, isMock: false },
   }));
 }
 
-const { recipe } = Astro.props;
+const { recipe, isMock } = Astro.props;
 // Shown in one line, separated by bullets.
 const metaParts = (['contributor', 'lastModified', 'driveUrl'] as const).filter(
 	(key) => recipe.data[key],
 );
 // Link-preview metadata: who it's from and its first ingredients.
-const description = recipe.isMock ? undefined : recipeDescription(recipe.data.contributor, recipe.rendered?.html ?? '');
+const description = isMock ? undefined : recipeDescription(recipe.data.contributor, recipe.rendered?.html ?? '');
 const details: Record<string, string> = {};
 if (recipe.data.contributor) details.From = recipe.data.contributor;
 if (recipe.data.tags?.length) details.Tags = recipe.data.tags.map((tag: string) => `#${tag}`).join(' ');
 let Content = null;
 let relatedRecipes: Awaited<ReturnType<typeof getEntries<'recipes'>>> = [];
-if (!recipe.isMock) {
+if (!isMock) {
   const rendered = await render(recipe);
   Content = rendered.Content;
   relatedRecipes = await getEntries(recipe.data.relatedRecipes ?? []);

@@ -136,13 +136,14 @@ describe('googleDriveLoader', () => {
     };
 
     await loader.load({
+      collection: 'recipes',
+      renderMarkdown: vi.fn(),
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn(),
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -171,13 +172,14 @@ describe('googleDriveLoader', () => {
     };
 
     await loader.load({
+      collection: 'recipes',
+      renderMarkdown: vi.fn(),
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn(),
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -206,13 +208,14 @@ describe('googleDriveLoader', () => {
     };
 
     await loader.load({
+      collection: 'recipes',
+      renderMarkdown: vi.fn(),
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn(),
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -300,6 +303,7 @@ describe('googleDriveLoader', () => {
     const mockRenderMarkdown = vi.fn().mockImplementation(async (content) => ({ html: `<p>${content}</p>` }));
 
     await loader.load({
+      collection: 'recipes',
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: mockParseData,
@@ -307,7 +311,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -391,6 +394,7 @@ describe('googleDriveLoader', () => {
     const mockStore = { clear: vi.fn(), set: vi.fn() };
 
     await loader.load({
+      collection: 'recipes',
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn().mockImplementation(async ({ id, data }) => data),
@@ -398,7 +402,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -460,6 +463,7 @@ describe('googleDriveLoader', () => {
     const mockParseData = vi.fn().mockImplementation(async ({ id, data }) => data);
 
     await loader.load({
+      collection: 'recipes',
       store: mockStore as any,
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any,
       parseData: mockParseData,
@@ -467,7 +471,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -508,6 +511,7 @@ describe('googleDriveLoader', () => {
     const mockStore = { clear: vi.fn(), set: vi.fn() };
 
     await loader.load({
+      collection: 'recipes',
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn().mockImplementation(async ({ id, data }) => data),
@@ -515,7 +519,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -566,6 +569,7 @@ describe('googleDriveLoader', () => {
     const mockParseData = vi.fn().mockImplementation(async ({ data }) => data);
 
     await loader.load({
+      collection: 'recipes',
       store: { clear: vi.fn(), set: vi.fn() } as any,
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any,
       parseData: mockParseData,
@@ -573,7 +577,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -622,6 +625,7 @@ describe('googleDriveLoader', () => {
     const mockParseData = vi.fn().mockImplementation(async ({ data }) => data);
 
     await loader.load({
+      collection: 'recipes',
       store: { clear: vi.fn(), set: vi.fn() } as any,
       logger: mockLogger as any,
       parseData: mockParseData,
@@ -629,7 +633,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -671,6 +674,7 @@ describe('googleDriveLoader', () => {
     const mockRenderMarkdown = vi.fn().mockResolvedValue({ html: '' });
 
     await loader.load({
+      collection: 'recipes',
       store: { clear: vi.fn(), set: vi.fn() } as any,
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any,
       parseData: vi.fn().mockImplementation(async ({ data }) => data),
@@ -678,7 +682,6 @@ describe('googleDriveLoader', () => {
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 
@@ -706,13 +709,14 @@ describe('googleDriveLoader', () => {
     };
 
     await loader.load({
+      collection: 'recipes',
+      renderMarkdown: vi.fn(),
       store: mockStore as any,
       logger: mockLogger as any,
       parseData: vi.fn(),
       meta: {} as any,
       generateDigest: vi.fn() as any,
       config: {} as any,
-      cache: {} as any,
       watcher: {} as any,
     });
 

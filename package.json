@@ -3,11 +3,13 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "dev": "astro dev",
+    "types": "wrangler types --env-file example.dev.vars --include-runtime=false",
+    "dev": "pnpm types && astro dev",
     "build": "astro build && pagefind --site dist/client",
     "encrypt": "staticrypt ./dist/ -r --template-color-primary \"#CC5500\" --template-color-secondary \"#CC5500\" --template-title \"Mercer Family Recipes\"",
     "preview": "astro preview",
     "astro": "astro",
+    "check": "pnpm types && astro check",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator"
@@ -36,6 +38,8 @@
     "word-extractor": "^1.0.4"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/bun": "^1.4.5",
     "@types/turndown": "^5.0.6",
     "@types/word-extractor": "^1.0.6",
     "@vite-pwa/assets-generator": "^2.0.0",
@@ -44,6 +48,7 @@
     "fontaine": "^1.1.0",
     "jsdom": "^30.0.1",
     "pagefind": "^1.6.0",
+    "typescript": "^6.0.3",
     "vitest": "^4.1.11",
     "wrangler": "^4.125.0"
   }

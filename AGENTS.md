@@ -47,6 +47,16 @@ The `src/pages` directory is where Astro's file-based routing happens. Each `.as
 - **Dynamic Routes**: The project uses dynamic routes for content collections. For example, `src/pages/posts/[slug].astro` generates pages for individual blog posts. The `getStaticPaths` function in these files is responsible for determining which paths are generated at build time.
 - **API Routes**: Files in `src/pages/api/` are used to create API endpoints. For example, `src/pages/api/submit-form.ts`.
 
+## Verifying Work
+
+Before finishing a change, run:
+
+1. `pnpm check`: generates the Worker types (`pnpm types`) and type checks the project with `astro check`.
+2. `pnpm test`: the unit tests.
+3. `pnpm build`: then look at the built HTML in `dist/` for pages the change affects.
+
+Secrets the Worker reads are listed, with placeholder values, in `example.dev.vars`; add new ones there, since `pnpm types` generates the `Env` type from it.
+
 ## Testing Guidance (Vitest)
 
 This project uses [Vitest](https://vitest.dev/) for unit testing utility functions and helper modules.
