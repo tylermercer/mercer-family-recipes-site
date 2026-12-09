@@ -95,6 +95,10 @@ Aliases are configured for the following directories:
 
 To rebuild and deploy the site every day at 15:00 UTC, uncomment the `schedule` trigger in `.github/workflows/prod.yml`. This lets you schedule posts, by leaving posts dated in the future out of each build.
 
+### A dev address of its own
+
+`pnpm dev` prints an address like `http://familyrecipes.localhost:4321/` as well as `localhost`. Browsers send any `*.localhost` name to your machine, and keep each name's cookies and storage separate, so this site's don't mix with those of other projects you run on the same port.
+
 ### Commit hash logging
 
 `@layouts/Base.astro` invokes the utility function `logCommitHash` (from `@utils`) to log the current build's commit hash on page load. This hash is provided by the deployment pipeline.

@@ -22,6 +22,7 @@
     "0019-structured-data": "declined",
     "0021-pwa-icons-manifest": "applied-differently",
     "0022-sitemap": "declined",
+    "0023-dev-hostname": "applied",
     "0024-service-worker-offline": "applied-differently",
     "0027-og-images": "applied-differently",
     "0029-anti-linkrot": "declined"
