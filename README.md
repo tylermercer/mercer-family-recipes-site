@@ -3,7 +3,7 @@
 An opinionated starter for Astro on Cloudflare Workers, based on the setup I use for [Innerhelm](https://innerhelm.com), [Evelyn Escobar Art](https://evelynescobar.art), [my personal site](https://tylermercer.net), and other projects.
 
 - Deploys to Cloudflare's global edge network using Workers
-- Uses GitHub actions for its deploy pipeline, powering daily builds and PR previews
+- Uses GitHub Actions to type check, test and deploy `main` to production, and to deploy a preview of each pull request
 - Uses the [@astrojs/cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) adapter and Astro's new intelligent `static` build mode. This allows you to opt-in to SSR on a per-route basis by adding `export const prerender = false` to a route.
 - Provides other niceties to speed up development, outlined [below](#features).
 
@@ -70,7 +70,7 @@ Add the three values to your GitHub repository under **Settings > Secrets and va
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
 - `GOOGLE_PRIVATE_KEY`
 
-*Note: The `Build site` and `Deploy to Cloudflare` steps in `.github/workflows/main.yml` are temporarily disabled (`if: false`). Once you have added the required secrets to GitHub Repository Secrets, edit `.github/workflows/main.yml` to remove the `if: false` condition on those steps to enable automated builds and deploys.*
+The workflows in `.github/workflows/` pass these to the build, so deploys need all three.
 
 ## Features
 
@@ -87,14 +87,16 @@ Aliases are configured for the following directories:
 - `pages` - Astro routes
 - `utils` - Other utilities. I keep utility functions in this folder, each with their own file.
 
-### Daily builds
+### Deploys
 
-Your site will automatically be built and deployed each day at 15:00 UTC. This allows you to do scheduled posts, by filtering out posts with a future date from each build.
+`.github/workflows/prod.yml` type checks, tests, builds and deploys each push to `main`. `.github/workflows/main.yml` deploys a preview of each pull request and comments its URL on the PR.
 
-**To remove:** Remove the `cron` trigger in `.github/workflows/main.yml`.
+### Daily builds (off by default)
+
+To rebuild and deploy the site every day at 15:00 UTC, uncomment the `schedule` trigger in `.github/workflows/prod.yml`. This lets you schedule posts, by leaving posts dated in the future out of each build.
 
 ### Commit hash logging
 
 `@layouts/Base.astro` invokes the utility function `logCommitHash` (from `@utils`) to log the current build's commit hash on page load. This hash is provided by the deployment pipeline.
 
-**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH: ${{ ... }}` from `.github/workflows/main.yml`.
+**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH: ${{ ... }}` from the workflows in `.github/workflows/`.
