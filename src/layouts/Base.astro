@@ -3,9 +3,8 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import '@fontsource-variable/figtree';
 import '@styles/index.scss';
 import CookingTimers from '@components/CookingTimers.astro';
-
-const SITE_NAME = 'Family Recipes';
-const DEFAULT_DESCRIPTION = 'Recipes from across the Mercer family, ready to cook from.';
+import formatPageTitle from '@utils/formatPageTitle';
+import { SITE_DESCRIPTION, SITE_NAME } from '../site';
 
 interface Props {
 	/** The page's own title, e.g. a recipe name. Omit on the homepage to use the site name. */
@@ -22,8 +21,8 @@ interface Props {
 	details?: Record<string, string>;
 }
 
-const { title, description = DEFAULT_DESCRIPTION, ogType = 'website', modified, details = {} } = Astro.props;
-const documentTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+const { title, description = SITE_DESCRIPTION, ogType = 'website', modified, details = {} } = Astro.props;
+const documentTitle = formatPageTitle(title, SITE_NAME);
 const ogTitle = title ?? SITE_NAME;
 const detailPairs = Object.entries(details).slice(0, 2);
 
