@@ -9,9 +9,10 @@ import serviceWorker from './src/integrations/service-worker.ts';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://familyrecipes.tylermercer.net',
-  adapter: cloudflare({
-    session: false,
-  }),
+  // The site doesn't use Astro.session. Without this, the adapter adds a SESSION KV binding to the
+  // built wrangler config, which Workers Previews (PR deploys) don't have, so they fail to deploy.
+  session: false,
+  adapter: cloudflare(),
   integrations: [
     serviceWorker({ src: './src/service-worker.ts' }),
   ],
