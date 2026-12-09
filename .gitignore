@@ -16,7 +16,6 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
-.env.local
 
 # macOS-specific files
 .DS_Store
@@ -31,3 +30,16 @@ pnpm-debug.log*
 .wrangler/
 
 .local/
+
+# local secrets
+.env.local
+.dev.vars
+
+# Claude-created worktrees
+.claude/worktrees/
+
+# Logs and page snapshots from the Playwright MCP browser tool
+.playwright-mcp/
+
+# Local scratch notes (not committed)
+scratch/
