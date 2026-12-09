@@ -1,0 +1,20 @@
+---
+// Served with a 404 status for any path the site doesn't have (`not_found_handling` in
+// wrangler.jsonc). The service worker doesn't save it (pagePathsFromBuild leaves it out).
+import Layout from '@layouts/Base.astro';
+import NavBar from '@components/NavBar.astro';
+---
+
+<Layout title="Page not found">
+	<main class="u-guttered l-stack l-space-l">
+		<header class="u-hero l-stack l-space-s">
+			<NavBar>
+				<nav>
+					<a href="/" role="button">&larr; All recipes</a>
+				</nav>
+			</NavBar>
+			<h1>Page not found</h1>
+			<p class="u-step-1">There’s no recipe at this address. It may have been renamed: look for it on the home page.</p>
+		</header>
+	</main>
+</Layout>
