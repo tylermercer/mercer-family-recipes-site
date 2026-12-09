@@ -100,6 +100,7 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
 - **Don't read env files**: `.env*`, `.dev.vars` and `.local/` (the Google service account's key) hold secrets, and `.claude/settings.json` denies reading them. To find out which variables exist, read the code that uses them, not the files.
 - **Sätteri tests need the `node` environment**: Sätteri's buffers don't work across jsdom's realm, so put `// @vitest-environment node` at the top of tests that call Sätteri.
 - **Cloning Sätteri nodes**: Sätteri nodes hold references `structuredClone` can't copy; deep-clone them with `JSON.parse(JSON.stringify(node))`.
+- **`pnpm dev` from an agent**: Astro starts the dev server in the background when it detects a coding agent, and gives up if it isn't ready in 30 seconds. This site's dev server loads every recipe from Google Drive first, which takes about a minute, so run `pnpm dev --ignore-lock` instead, which keeps the server in the foreground, as a background shell command.
 
 ## Astroflare
 

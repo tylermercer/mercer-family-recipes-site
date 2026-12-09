@@ -6,6 +6,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { markdownOptions } from './src/markdownOptions.ts';
 import rawFonts from './lib/plugins/vite/rawFonts.js';
 import serviceWorker from './src/integrations/service-worker.ts';
+import devHostname from './src/integrations/devHostname.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -25,6 +26,9 @@ export default defineConfig({
   session: false,
   adapter: cloudflare(),
   integrations: [
+    // Prints the dev server's address as familyrecipes.localhost, so this site's cookies and
+    // storage don't mix with other projects'.
+    devHostname('familyrecipes'),
     serviceWorker({ src: './src/service-worker.ts' }),
   ],
   markdown: {
