@@ -11,6 +11,7 @@
     "0008-environment-helpers": "applied",
     "0009-feature-flags": "applied",
     "0010-production-workflow": "applied",
+    "0011-pr-deploy-workflow": "applied",
     "0017-page-metadata": "applied-differently",
     "0018-theme-color-meta": "applied",
     "0019-structured-data": "declined",
