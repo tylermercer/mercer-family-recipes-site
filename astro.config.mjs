@@ -2,8 +2,8 @@
 import cloudflare from "@astrojs/cloudflare";
 import { defineConfig, envField } from 'astro/config';
 import { FontaineTransform } from 'fontaine';
-import { unified } from '@astrojs/markdown-remark';
-import remarkEmdash from './lib/plugins/remark/emdash.js';
+import { satteri } from '@astrojs/markdown-satteri';
+import { markdownOptions } from './src/markdownOptions.ts';
 import rawFonts from './lib/plugins/vite/rawFonts.js';
 import serviceWorker from './src/integrations/service-worker.ts';
 
@@ -28,8 +28,9 @@ export default defineConfig({
     serviceWorker({ src: './src/service-worker.ts' }),
   ],
   markdown: {
-    processor: unified(),
-    remarkPlugins: [remarkEmdash],
+    // Sätteri, a fast Markdown processor written in Rust. Its options (and any plugins) are in
+    // src/markdownOptions.ts.
+    processor: satteri(markdownOptions),
   },
   vite: {
     plugins: [
