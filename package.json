@@ -12,7 +12,8 @@
     "check": "pnpm types && astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate-pwa-assets": "pwa-assets-generator"
+    "generate-pwa-assets": "pwa-assets-generator",
+    "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.4",
