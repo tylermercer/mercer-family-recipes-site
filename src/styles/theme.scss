@@ -37,8 +37,8 @@
         ));
 
         // Fonts (loaded from @fontsource-variable in Base.astro)
-        --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
-        --font-heading: 'Figtree Variable', Arial, sans-serif;
+        --font-body: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next Variable fallback', system-ui, sans-serif;
+        --font-heading: 'Figtree Variable', 'Figtree Variable fallback', Arial, sans-serif;
         --font-label: var(--font-heading);
 
         // Line heights

@@ -41,6 +41,7 @@
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitest/coverage-v8": "^4.1.11",
     "esbuild": "^0.28.2",
+    "fontaine": "^1.1.0",
     "jsdom": "^30.0.1",
     "pagefind": "^1.6.0",
     "vitest": "^4.1.11",
