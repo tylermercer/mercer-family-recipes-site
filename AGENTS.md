@@ -1,8 +1,33 @@
 # Agent Instructions
 
+## Codebase Overview & Directories
+
+- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, `loaders/` (the Google Drive content loader and the Markdown clean-up it does), and `integrations/` (Astro integrations used by `astro.config.mjs`). `src/content.config.ts` defines the recipes collection, `src/site.ts` holds the site's name and description, and `src/service-worker.ts` is the offline service worker.
+- **`lib/`**: **git submodule** of utilities shared with other sites (file system caches, Vite and Sass plugins, small helpers).
+- **`scripts/`**: development and CI scripts, such as `worktree.sh`, `prune-assets-cache.ts` and `set-pr-demo-path.sh`.
+- **`tests/`**: the mocks Vitest uses for `astro:*` modules. Unit tests sit next to the code they test, as `*.test.ts`.
+- **`design-docs/`**: designs and plans for features, written before building them.
+- **`DESIGN.md`**: the site's visual design: its look, colors, type and components. Read it before changing how the site looks, and update it when the design changes.
+
+## TypeScript and Code Conventions
+
+- **Use `undefined` instead of `null`** in new code, for optional or missing values, in types, interfaces, schemas and helper functions. Existing uses of `null` can stay until that code is next changed.
+- **No `any`** in new code: explicit `any` and `as any` are disallowed. Use specific types, type-safe parsing, or `unknown` with narrowing. Existing uses can stay until that code is next changed.
+
+## Git
+
+- **Never create merge commits.** To bring a branch up to date with `main`, rebase it onto `main` (`git rebase origin/main`) and push with `git push --force-with-lease`. Don't use `git merge` or `git pull` without `--rebase` or `--ff-only`.
+
 ## Design System
 
 `DESIGN.md` is the site's style guide: color tokens (light and dark), typography, spacing, and component rules. Follow it for any UI change. Use the `--color-*` tokens rather than raw colors, keep corners square, add no shadows, and only add borders where the guide allows them. Any new color pairing must meet the contrast targets listed there.
+
+## Styles and Fonts
+
+- **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
+- **Avoid `!important`** in new rules: override a rule with one that comes later in the source order (or in a later layer) and has at least the same specificity. Existing ones can stay until that code is next changed.
+- **Organization**: follow [How I organize my CSS](https://tylermercer.net/posts/software/how-i-organize-my-css/), which this setup is based on.
+- **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
 
 ## tsconfig.json Import Aliases
 
@@ -98,14 +123,9 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
   - Mock browser APIs (like `window.location` or `localStorage`) cleanly using Vitest utilities (`vi.fn()`, `vi.spyOn()`) and reset mocks after tests.
   - Maintain thorough test coverage for edge cases, null/undefined inputs, and environment variable states.
 
-## Git
-
-- **Never create merge commits.** To bring a branch up to date with `main`, rebase it onto `main` (`git rebase origin/main`) and push with `git push --force-with-lease`. Don't use `git merge` or `git pull` without `--rebase` or `--ff-only`.
-
 ## Known Gotchas
 
 - **Astro sessions are off** (`session: false` in `astro.config.mjs`), because the Cloudflare adapter's `SESSION` KV binding stops Workers Previews from deploying. To use sessions, turn them back on and give previews their own KV namespace under `previews` in `wrangler.jsonc`.
-- **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
 - **Don't read env files**: `.env*`, `.dev.vars` and `.local/` (the Google service account's key) hold secrets, and `.claude/settings.json` denies reading them. To find out which variables exist, read the code that uses them, not the files.
 - **Sätteri tests need the `node` environment**: Sätteri's buffers don't work across jsdom's realm, so put `// @vitest-environment node` at the top of tests that call Sätteri.
 - **Cloning Sätteri nodes**: Sätteri nodes hold references `structuredClone` can't copy; deep-clone them with `JSON.parse(JSON.stringify(node))`.
