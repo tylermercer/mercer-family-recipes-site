@@ -542,7 +542,13 @@ Built on 2026-12-10: rollout phases 1–3 (§13). Where the code differs from th
   - An ingredient no step names becomes a `where-used` gap, whose options include every step.
 - **Names after "until" aren't uses**: "bake until the potatoes are soft" doesn't put the potatoes in
   the bake.
-- **Overrides (§8) aren't built yet**, and neither is the polish in phase 4.
+- **Overrides (§8) aren't built yet.**
+- **Phase 4 (polish)** came after, on its own branch:
+  - Durations in the table are timer buttons. Each step cell carries its instruction in
+    `data-step-text`, so a timer is named from the step, not from the cell's few words.
+  - The recipe scaler scales the table's amounts and portions too (§9.4).
+  - On phones the columns narrow below 30rem, and a hint says to scroll sideways while the table
+    is wider than its space.
 - **Rendering**: the table is in a closed disclosure. It prints only when open. Cell spacing is
   drawn as page-colored cell edges, so the sticky ingredient column covers what scrolls under it.
 
