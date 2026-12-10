@@ -1,4 +1,5 @@
 # The site is for private family use: ask search engines not to index anything.
-# (No robots.txt Disallow on purpose: crawlers must be able to fetch pages to see noindex.)
+# (robots.txt doesn't disallow other crawlers on purpose: they must be able to fetch pages to see
+# noindex. It only asks AI training crawlers to stay away; see src/utils/robotsTxt.ts.)
 /*
   X-Robots-Tag: noindex, nofollow
