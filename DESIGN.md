@@ -216,6 +216,17 @@ Use the heading face at 700 weight with `--step--1`/`--step-0` sizes, and paddin
 - `--color-bg` fill, 2px `--color-border`, radius 0, body face at `--step-0`. This is one of the few bordered elements.
 - Placeholder in `--color-text-muted`. It still has to meet 7:1, so the muted token works here.
 - Labels sit above the input in the label voice.
+- Once the reader has left a field invalid (`:user-invalid`, so an untouched required field isn't flagged), its border turns `--color-danger`. An error message sits under the field, in `--color-danger` at `--step--1`, 600 weight, and starts with what to do.
+
+### Forms (the account pages)
+
+- A single column (`l-stack`) at most 36rem wide, with the primary button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button, in the label voice.
+- Notices ("Check your email", an expired link) are a flat `--color-surface` panel padded `--space-s`: no border or rule. An error notice sets its text in `--color-danger`, 600 weight.
+- The pages start with the title band, like every other page: "← All recipes" on the left, and the navbar's Account link (a secondary button, shown only while accounts are on) on the right.
+
+### Destructive actions (deleting an account)
+
+Behind a disclosure under a 1px `--color-rule` hairline: its summary is in `--color-danger`, and the action inside is a danger button. Its content is indented under the summary text, like other disclosures.
 
 ### Recipe tools
 

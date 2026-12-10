@@ -10,6 +10,10 @@
  */
 export type FeatureLevel = 'off' | 'staging' | 'production';
 
-export const FLAGS = {} as const satisfies Record<string, FeatureLevel>;
+export const FLAGS = {
+  // Sign-in and account pages (src/auth/, src/pages/account/). Raise it only after the steps in
+  // AGENTS.md's "User Accounts" section: the site needs a D1 database and secrets first.
+  'user-accounts': 'off',
+} as const satisfies Record<string, FeatureLevel>;
 
 export type FeatureFlag = keyof typeof FLAGS;

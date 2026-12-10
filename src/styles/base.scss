@@ -263,6 +263,13 @@
         &::placeholder {
             color: var(--color-text-muted);
         }
+
+        // Flagged once the reader has left the field invalid (:user-invalid, not :invalid, so an
+        // empty required field isn't flagged before it's touched). The error message under the
+        // field is the non-color cue.
+        &:user-invalid {
+            border-color: var(--color-danger);
+        }
     }
 
     // Buttons: borderless solid fills. Default is the primary (accent) button;

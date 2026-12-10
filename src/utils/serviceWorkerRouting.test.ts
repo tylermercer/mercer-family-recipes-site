@@ -59,8 +59,16 @@ describe('cacheStrategyFor', () => {
 		expect(cacheStrategyFor(req({ cache: 'only-if-cached', mode: 'same-origin', url: `${ORIGIN}/favicon.svg` }), ORIGIN)).toBe('network-first');
 	});
 
-	it('never handles the worker script', () => {
+	it('never handles the worker script or API routes', () => {
 		expect(cacheStrategyFor(req({ url: `${ORIGIN}/sw.js`, destination: 'script' }), ORIGIN)).toBeNull();
+		expect(cacheStrategyFor(req({ url: `${ORIGIN}/api/auth/get-session`, accept: 'text/html' }), ORIGIN)).toBeNull();
+	});
+
+	it('never handles account pages', () => {
+		for (const path of ['/account', '/account/', '/account/sign-in/']) {
+			expect(cacheStrategyFor(req({ url: `${ORIGIN}${path}`, mode: 'navigate' }), ORIGIN)).toBeNull();
+		}
+		expect(cacheStrategyFor(req({ url: `${ORIGIN}/accounts-of-the-war/`, mode: 'navigate' }), ORIGIN)).toBe('page');
 	});
 });
 
