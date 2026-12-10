@@ -297,7 +297,9 @@
         }
     }
 
-    .button-secondary {
+    // a[role=button] is listed too, since its rule above is more specific than the class alone.
+    .button-secondary,
+    a[role=button].button-secondary {
         background-color: var(--color-accent-soft);
         color: var(--color-text);
 
