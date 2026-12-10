@@ -1,6 +1,8 @@
 // @ts-check
 import cloudflare from "@astrojs/cloudflare";
-import { defineConfig, envField } from 'astro/config';
+import { existsSync } from 'node:fs';
+import { defineConfig } from 'astro/config';
+import varlock from '@varlock/astro-integration';
 import { FontaineTransform } from 'fontaine';
 import { satteri } from '@astrojs/markdown-satteri';
 import { markdownOptions } from './src/markdownOptions.ts';
@@ -8,24 +10,23 @@ import rawFonts from './lib/plugins/vite/rawFonts.js';
 import serviceWorker from './src/integrations/service-worker.ts';
 import devHostname from './src/integrations/devHostname.ts';
 
+// The Google Drive credentials the recipes loader reads from process.env (src/content.config.ts).
+// Locally they live in .env.build.local, not .env.local, so Varlock never loads them: it would
+// upload them to the Worker on a deploy. Values already in the environment (CI's) win.
+if (existsSync('.env.build.local')) process.loadEnvFile('.env.build.local');
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://familyrecipes.tylermercer.net',
-  env: {
-    schema: {
-      // The commit being built, logged in the browser console. Set by CI.
-      PUBLIC_COMMIT_HASH: envField.string({ context: "client", access: "public", optional: true }),
-      // Set by CI when building a pull request's preview deploy (see src/utils/env.ts).
-      IS_PR_DEPLOY: envField.boolean({ context: "client", access: "public", default: false }),
-      // Set when a coding agent builds the site to check its work.
-      CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
-    },
-  },
   // The site doesn't use Astro.session. Without this, the adapter adds a SESSION KV binding to the
   // built wrangler config, which Workers Previews (PR deploys) don't have, so they fail to deploy.
   session: false,
   adapter: cloudflare(),
   integrations: [
+    // Loads and checks the variables declared in .env.schema, and gives code typed access to them
+    // with `import { ENV } from 'varlock/env'`. On Cloudflare, the built Worker gets them from
+    // deploys made with `varlock-wrangler` (see the workflows).
+    varlock(),
     // Prints the dev server's address as familyrecipes.localhost, so this site's cookies and
     // storage don't mix with other projects'.
     devHostname('familyrecipes'),

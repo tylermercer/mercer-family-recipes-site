@@ -28,6 +28,7 @@
     "0026-agents-md-conventions": "applied",
     "0027-og-images": "applied-differently",
     "0028-cloudflare-workers-types": "applied",
-    "0029-anti-linkrot": "declined"
+    "0029-anti-linkrot": "declined",
+    "0030-varlock": "applied-differently"
   }
 }
