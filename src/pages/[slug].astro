@@ -10,6 +10,9 @@ import CopyIngredientsButton from '@components/CopyIngredientsButton.astro';
 import RecipeScaler from '@components/RecipeScaler.astro';
 import ShareButton from '@components/ShareButton.astro';
 import StepByStep from '@components/StepByStep.astro';
+import RecipeGlance from '@components/RecipeGlance.astro';
+import { isFeatureEnabled } from '../featureFlags';
+import { fixture } from '@utils/recipeGlance/fixtures';
 import { contributorPath } from '@utils/contributorSlug';
 import { tagPath } from '@utils/tags';
 import { recipeDescription } from '@utils/recipeDescription';
@@ -29,6 +32,9 @@ export async function getStaticPaths() {
         contributor: 'Mom & Dad',
         tags: [],
         relatedRecipes: [],
+        // An upstream example recipe, so the table renders in builds without Drive access.
+        glance: fixture('02-wet-dry-merge-brownies'),
+        glanceSource: 'override',
       },
     };
     return [{ params: { slug: sample.id }, props: { recipe: sample, isMock: true } }];
@@ -132,6 +138,9 @@ if (!isMock) {
 			<p id="recipe-scaler-note" class="u-label u-hide-on-print" hidden>
 				Only the ingredient list is scaled. Adjust amounts in the steps, cooking times, and pan sizes yourself.
 			</p>
+			{isFeatureEnabled('recipe-glance') && recipe.data.glance && (
+				<RecipeGlance doc={recipe.data.glance} aiAssisted={recipe.data.glanceSource === 'rules+llm'} />
+			)}
 			<!-- The title names timers started from this recipe's durations (CookingTimers.astro). -->
 			<div class="e-content l-prose" data-recipe-title={recipe.data.title}>
 				{Content ? <Content /> : (

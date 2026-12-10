@@ -1,0 +1,253 @@
+---
+/**
+ * "Recipe at a glance": a recipe's Recipe Glance graph drawn as a tabular recipe (see
+ * design-docs/2026-12-10-recipe-glance-tables.md). Ingredients run down the left; each step is a
+ * block spanning the ingredients that flow into it. Renders nothing when the graph can't be laid
+ * out as a table.
+ */
+import { layoutRecipe } from '@utils/recipeGlance/layout';
+import { recipeTiming, recipeEquipment, formatMinuteRange } from '@utils/recipeGlance/timing';
+import { stepAttention, type RecipeDocument, type Step } from '@utils/recipeGlance/schema';
+
+interface Props {
+	doc: RecipeDocument;
+	/** Whether an LLM chose some of the links (`glanceSource` is `rules+llm`). */
+	aiAssisted?: boolean;
+}
+
+const { doc, aiAssisted = false } = Astro.props;
+const result = layoutRecipe(doc);
+const layout = result.ok ? result.layout : undefined;
+const timing = recipeTiming(doc);
+const equipment = recipeEquipment(doc);
+const stepsById = new Map(doc.steps.map((step) => [step.id, step]));
+
+/** Tint levels for step blocks, deepening toward the last step. */
+const MAX_TINT = 4;
+
+function stepName(step: Step): string {
+	return step.label ?? step.instruction;
+}
+
+function stepDetails(step: Step): string[] {
+	const details: string[] = [];
+	if (step.temperature) details.push(step.temperature.raw);
+	if (step.duration) details.push(step.duration.raw);
+	return details;
+}
+
+function prerequisiteNames(step: Step): string[] {
+	return (step.after ?? [])
+		.map((id) => stepsById.get(id))
+		.filter((prereq): prereq is Step => prereq !== undefined && prereq.uses.length === 0)
+		.map((prereq) => stepName(prereq).toLowerCase());
+}
+
+// Each table row's cells, in column order, with empty positions filled in.
+type RowCell = { cell: NonNullable<typeof layout>['cells'][number] } | { empty: number };
+const rowCells: RowCell[][] = [];
+if (layout) {
+	const covered = layout.rows.map(() => Array<boolean>(layout.columnCount).fill(false));
+	const starts = new Map(layout.cells.map((cell) => [`${cell.row}:${cell.col}`, cell]));
+	for (const cell of layout.cells) {
+		for (let r = cell.row; r < cell.row + cell.rowSpan; r++) {
+			for (let c = cell.col; c < cell.col + cell.colSpan; c++) covered[r][c] = true;
+		}
+	}
+	for (let r = 0; r < layout.rows.length; r++) {
+		const cells: RowCell[] = [];
+		for (let c = 0; c < layout.columnCount; c++) {
+			const cell = starts.get(`${r}:${c}`);
+			if (cell) cells.push({ cell });
+			else if (!covered[r][c]) cells.push({ empty: c });
+		}
+		rowCells.push(cells);
+	}
+}
+const timeKnown = timing.total.max > 0;
+---
+
+{layout && (
+	<details class="recipe-glance" data-pagefind-ignore>
+		<summary>Recipe at a glance</summary>
+		<div class="recipe-glance-body l-stack l-space-s">
+			{(timeKnown || equipment.length > 0) && (
+				<dl class="recipe-glance-facts l-cluster l-space-m">
+					{timeKnown && (
+						<div>
+							<dt class="u-label">Total time</dt>
+							<dd>{formatMinuteRange(timing.total, timing.partial)}</dd>
+						</div>
+					)}
+					{timing.active.max > 0 && (
+						<div>
+							<dt class="u-label">Hands-on</dt>
+							<dd>{formatMinuteRange(timing.active, timing.partial)}</dd>
+						</div>
+					)}
+					{equipment.length > 0 && (
+						<div>
+							<dt class="u-label">Equipment</dt>
+							<dd>{equipment.join(', ')}</dd>
+						</div>
+					)}
+				</dl>
+			)}
+			{layout.prerequisites.length > 0 && (
+				<p class="recipe-glance-first">
+					<span class="u-label">First:</span>{' '}
+					{layout.prerequisites.map((step) => [step.instruction, ...stepDetails(step).filter((d) => !step.instruction.includes(d))].join(', ')).join('; ')}
+				</p>
+			)}
+			<div class="recipe-glance-scroll" role="region" aria-label={`${doc.meta.title} at a glance`} tabindex="0">
+				<table class="recipe-glance-table">
+					<tbody>
+						{rowCells.map((cells) => (
+							<tr>
+								{cells.map((entry) => {
+									if ('empty' in entry) return <td class="recipe-glance-empty"></td>;
+									const { cell } = entry;
+									if (cell.kind === 'ingredient') {
+										const row = layout.rows[cell.row];
+										return (
+											<th scope="row" class="recipe-glance-ingredient">
+												{row.text}
+												{row.portion && <span class="recipe-glance-portion">{row.portion}</span>}
+											</th>
+										);
+									}
+									if (cell.kind === 'band') {
+										return <td class="recipe-glance-band" colspan={cell.colSpan > 1 ? cell.colSpan : undefined}></td>;
+									}
+									const step = stepsById.get(cell.stepId)!;
+									const passive = stepAttention(step) === 'passive';
+									const details = stepDetails(step);
+									const after = prerequisiteNames(step);
+									return (
+										<td
+											class:list={['recipe-glance-step', { 'recipe-glance-passive': passive }]}
+											style={`--tint: ${Math.min(cell.depth, MAX_TINT) / MAX_TINT}`}
+											rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
+											colspan={cell.colSpan > 1 ? cell.colSpan : undefined}
+										>
+											<span class="recipe-glance-label">{stepName(step)}</span>
+											{details.length > 0 && <span class="recipe-glance-detail">{details.join(' · ')}</span>}
+											{passive && <span class="recipe-glance-detail">hands off</span>}
+											{after.length > 0 && <span class="recipe-glance-detail">after: {after.join(', ')}</span>}
+											{step.label && step.label !== step.instruction && <span class="u-sr-only">({step.instruction})</span>}
+										</td>
+									);
+								})}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<p class="u-label">
+				Built from the recipe’s text{aiAssisted ? ', with AI choosing some of the links between steps' : ''}. If it
+				disagrees with the recipe, the recipe is right.
+			</p>
+		</div>
+	</details>
+)}
+
+<style>
+	/* Printed when it's open; a closed one would print as a stray heading. */
+	@media print {
+		.recipe-glance:not([open]) {
+			display: none;
+		}
+	}
+
+	.recipe-glance > summary {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 44px;
+	}
+
+	.recipe-glance-body {
+		padding-block-start: var(--space-2xs);
+	}
+
+	.recipe-glance-facts {
+		margin: 0;
+
+		dd {
+			margin: 0;
+		}
+	}
+
+	.recipe-glance-first {
+		margin: 0;
+	}
+
+	/* Wide recipes scroll sideways on their own, with the ingredients kept in view. */
+	.recipe-glance-scroll {
+		/* Positioned, so it also clips the visually hidden text in the cells (absolutely positioned). */
+		position: relative;
+		overflow-x: auto;
+		max-inline-size: 100%;
+	}
+
+	/* No grid lines: fills are separated by a little page-colored space. It's drawn as each cell's
+	   edge rather than border-spacing, so the sticky ingredient column covers what scrolls under it. */
+	.recipe-glance-table {
+		border-collapse: separate;
+		border-spacing: 0;
+		margin-inline: -1.5px;
+		font-size: var(--step--1);
+		line-height: 1.3;
+	}
+
+	.recipe-glance-table :is(th, td) {
+		border: 1.5px solid var(--color-bg);
+		padding: var(--space-3xs) var(--space-2xs);
+		vertical-align: middle;
+		text-align: start;
+	}
+
+	.recipe-glance-ingredient {
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+		min-inline-size: 10em;
+		max-inline-size: 16em;
+		font-weight: 400;
+		background-color: var(--color-surface);
+	}
+
+	.recipe-glance-portion {
+		display: block;
+		color: var(--color-text-muted);
+	}
+
+	/* The ingredient's band, running on until the step that uses it. */
+	.recipe-glance-band {
+		background-color: var(--color-surface);
+	}
+
+	.recipe-glance-step {
+		min-inline-size: 6em;
+		background-color: color-mix(in oklab, var(--color-surface), var(--color-accent-soft) calc(30% + 70% * var(--tint)));
+	}
+
+	/* Steps the cook can walk away from: hatched, and labeled "hands off" so it's not the pattern alone. */
+	.recipe-glance-passive {
+		background-image: repeating-linear-gradient(
+			135deg,
+			var(--color-pattern) 0 3px,
+			transparent 3px 9px
+		);
+	}
+
+	.recipe-glance-label {
+		display: block;
+		font-family: var(--font-heading);
+		font-weight: 700;
+	}
+
+	.recipe-glance-detail {
+		display: block;
+		color: var(--color-text-muted);
+	}
+</style>

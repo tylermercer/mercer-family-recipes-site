@@ -10,6 +10,9 @@
  */
 export type FeatureLevel = 'off' | 'staging' | 'production';
 
-export const FLAGS = {} as const satisfies Record<string, FeatureLevel>;
+export const FLAGS = {
+  // Tabular "Recipe at a glance" views (design-docs/2026-12-10-recipe-glance-tables.md).
+  'recipe-glance': 'staging',
+} as const satisfies Record<string, FeatureLevel>;
 
 export type FeatureFlag = keyof typeof FLAGS;

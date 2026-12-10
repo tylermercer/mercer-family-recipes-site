@@ -288,6 +288,26 @@ A recipe's steps one at a time, large, filling the screen (`StepByStep.astro`), 
 - **Getting around:** the buttons, the left and right arrow keys, or swiping sideways. Escape or the close button returns focus to the "Step by step" button. Reopening picks up at the same step. The screen stays awake while it's open.
 - **Screen readers:** it's a `role="dialog"` named by the recipe title. Each step is read out as it comes up, starting with "Step 2 of 16."
 
+### Recipe at a glance
+
+A tabular view of the recipe (`RecipeGlance.astro`), in a "Recipe at a glance" disclosure between the recipe tools and the recipe text, closed by default. Ingredients run down the left, and each step is a block spanning the ingredients that go into it.
+
+- **No grid lines.** Cells are separated by 1.5px of `--color-bg` around each one. That's drawn as cell edges rather than `border-spacing`, so the sticky ingredient column covers what scrolls under it.
+- **Ingredients and their bands:** the ingredient cell (body face, `--step--1`) and the band that runs on to the step that uses it are both `--color-surface`, so each row reads as one strip. A divided ingredient's portion is under it in `--color-text-muted`.
+- **Steps:** the label is in the heading face, 700. Temperature, time and "after: preheat oven" are on their own lines below it, in `--color-text-muted`. The fill deepens with the step's depth, mixed in OKLab from `--color-surface` (30% `--color-accent-soft`) to `--color-accent-soft`.
+- **Hands-off steps** (bake, chill, rest): a 135° hatch in `--color-pattern` over the fill, and the words "hands off", so the state isn't carried by the pattern alone.
+- **Above the table:** total time, hands-on time and equipment as label-voice terms, and setup that takes no ingredients ("First: preheat oven to 350°F") as a line. **Below it:** a label-voice note that the recipe text wins if they disagree.
+- **Small screens:** the table scrolls sideways in its own region, with the ingredient column sticky.
+- **Print:** printed only when it's open.
+
+Measured contrast (WCAG 2.x) for text on the step fills, from the lightest to the deepest tint:
+
+| | Light | Dark |
+|---|---|---|
+| `--color-text` on fills | 16.4–15.5:1 | 14.1–11.9:1 |
+| `--color-text-muted` on fills | 8.4–7.9:1 | 9.2–7.8:1 |
+| `--color-text` / `-muted` on `--color-pattern` | 14.0 / 7.2:1 | 12.8 / 8.3:1 |
+
 ### Blockquotes, notes, and tips
 
 `--color-surface` fill, `3px solid var(--color-accent-strong)` on the left, no radius, padding `--space-s`.
