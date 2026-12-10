@@ -6,6 +6,7 @@ name: Production Deployment
 # - GOOGLE_DRIVE_FOLDER_ID
 # - GOOGLE_SERVICE_ACCOUNT_EMAIL
 # - GOOGLE_PRIVATE_KEY
+# - ANTHROPIC_API_KEY (optional: without it, "Recipe at a glance" uses only cached answers)
 
 on:
   push:
@@ -87,6 +88,9 @@ jobs:
           GOOGLE_PRIVATE_KEY: ${{ secrets.GOOGLE_PRIVATE_KEY }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           INVITE_LINK_SECRET: ${{ secrets.INVITE_LINK_SECRET }}
+          # Answers the questions the "Recipe at a glance" rules leave (src/utils/recipeGlance/).
+          # Answers are cached in assets-cache, so most builds make no requests.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           pnpm build
           # Drop cache entries no build has used in 30 days, before the cache is saved.

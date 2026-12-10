@@ -1,6 +1,6 @@
 # Recipes at a Glance: Tabular Recipes Built at Build Time
 
-Status: proposed · 2026-12-10
+Status: rollout phases 1–3 built, behind the `recipe-glance` flag at `staging` · 2026-12-10 (see §15)
 
 ## 1. Summary
 
@@ -526,3 +526,28 @@ measured contrast for the tints).
   report lists steps that fell back to their first word.
 - **Format churn.** `rgf/0-draft` isn't final. The site depends only on its own copy of the schema,
   so a later `rgf/1` is a deliberate migration, not a surprise.
+
+## 15. Implementation notes
+
+Built on 2026-12-10: rollout phases 1–3 (§13). Where the code differs from the plan above:
+
+- **Ingredient sections don't start branches** (§6.1, §6.4 rule 6). A "Topping" list's first step is
+  usually spread on the base ("spread peanut butter over the top"), so the chain default is right
+  and a branch would be wrong.
+- **Fewer gap kinds** (§7.1). `note-or-step` and `unspecified-uses` aren't used:
+  - Notes are dropped by pattern ("Serves 6", calories, "Gather your ingredients").
+  - Commentary ("This will take 2 minutes.", "If not, ...") joins the step before it.
+  - A step that still uses nothing ("Place the bowl over simmering water") becomes a setup step
+    shown above the table.
+  - An ingredient no step names becomes a `where-used` gap, whose options include every step.
+- **Names after "until" aren't uses**: "bake until the potatoes are soft" doesn't put the potatoes in
+  the bake.
+- **Overrides (§8) aren't built yet**, and neither is the polish in phase 4.
+- **Rendering**: the table is in a closed disclosure. It prints only when open. Cell spacing is
+  drawn as page-colored cell edges, so the sticky ingredient column covers what scrolls under it.
+
+First coverage, on the 98 recipes in a local content store: the rules alone give **48%** a table.
+46% have gaps for the LLM, mostly `where-used` (105 questions), plus 14
+`ambiguous-ingredient` and 4 `which-output`. 6% fail even with no gaps. Most of those are
+incomplete recipes with no steps.
+
