@@ -136,7 +136,7 @@ if (!isMock) {
 				</div>
 			</div>
 			<p id="recipe-scaler-note" class="u-label u-hide-on-print" hidden>
-				Only the ingredient list is scaled. Adjust amounts in the steps, cooking times, and pan sizes yourself.
+				Only the ingredient amounts are scaled. Adjust amounts in the steps, cooking times, and pan sizes yourself.
 			</p>
 			{isFeatureEnabled('recipe-glance') && recipe.data.glance && (
 				<RecipeGlance doc={recipe.data.glance} aiAssisted={recipe.data.glanceSource === 'rules+llm'} />

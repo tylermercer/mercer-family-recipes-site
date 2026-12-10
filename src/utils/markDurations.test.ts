@@ -94,6 +94,16 @@ describe('stepTextAround', () => {
     expect(text.slice(start, end)).toBe('25 minutes');
   });
 
+  it("uses a block's data-step-text when it has one", () => {
+    const root = content(
+      '<table><tr><td data-step-text="Bake 20 minutes until golden."><b>bake</b><span>20 minutes</span></td></tr></table>',
+    );
+    const [button] = markDurations(root);
+    const { text, start, end } = stepTextAround(button);
+    expect(text).toBe('Bake 20 minutes until golden.');
+    expect(text.slice(start, end)).toBe('20 minutes');
+  });
+
   it('counts earlier duration buttons as plain text', () => {
     const root = content('<p>Boil 2 minutes, then simmer 10 minutes.</p>');
     const [, second] = markDurations(root);

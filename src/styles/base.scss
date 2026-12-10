@@ -554,7 +554,7 @@
             padding-block-end: 0;
         }
 
-        .e-content .c-duration {
+        :is(.e-content, .recipe-glance) .c-duration {
             padding: 0;
             margin: 0;
             outline: none;

@@ -57,10 +57,14 @@ import { MAX_SCALE_FACTOR } from '@utils/parseScaleFactor';
     return null;
   }
 
-  /** Wraps each row's leading amount in a span and remembers what it parsed to. */
-  function wrapQuantities(content: Element): Map<HTMLElement, LeadingQuantity> {
+  /**
+   * Wraps the leading amount of each ingredient in a span and remembers what it parsed to: the
+   * checklist's rows, and the "Recipe at a glance" table's ingredients and portions
+   * (RecipeGlance.astro).
+   */
+  function wrapQuantities(items: Iterable<Element>): Map<HTMLElement, LeadingQuantity> {
     const quantities = new Map<HTMLElement, LeadingQuantity>();
-    for (const item of content.querySelectorAll('.contains-task-list > .task-list-item')) {
+    for (const item of items) {
       const text = firstText(item);
       const quantity = text && parseLeadingQuantity(text.data);
       if (!text || !quantity) continue;
@@ -81,7 +85,10 @@ import { MAX_SCALE_FACTOR } from '@utils/parseScaleFactor';
     const content = document.querySelector('.e-content');
     if (!scaler || !content || content.querySelector('.scaled-qty')) return;
 
-    const quantities = wrapQuantities(content);
+    const quantities = wrapQuantities([
+      ...content.querySelectorAll('.contains-task-list > .task-list-item'),
+      ...document.querySelectorAll('.recipe-glance-ingredient, .recipe-glance-portion'),
+    ]);
     if (quantities.size === 0) return;
     const note = document.querySelector<HTMLElement>('#recipe-scaler-note');
     const buttons = scaler.querySelectorAll<HTMLButtonElement>('button[data-factor]');

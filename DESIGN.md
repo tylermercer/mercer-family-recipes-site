@@ -232,7 +232,7 @@ This is the signature interaction, so give it the most care.
   - The text stays at full contrast. Don't fade it to gray, because that hurts legibility.
   - Instead, set a `--color-accent-soft` background and `text-decoration: line-through` with `text-decoration-color: var(--color-accent-strong)` and `text-decoration-thickness: 2px`.
 - **Quantities:** `tabular-nums`, and optionally bold the leading quantity so it scans as a column.
-- **Scaling:** the "Scale" group (½× 1× 2× 3×) is a row of secondary buttons. The chosen factor has `aria-pressed="true"`, an accent fill, and an underline, so the state isn't carried by color alone. Scaled amounts are bold on a `--color-accent-soft` fill. While scaled, a label-voice note says only the ingredient list changes. At 1× the doc's own text comes back exactly. An "Other" text input (bordered, like every input) follows the presets and takes any factor up to 50×: decimals, fractions, or mixed numbers. It scales as you type, and flags a bad value in `--color-danger` (border and message) only on Enter or blur.
+- **Scaling:** the "Scale" group (½× 1× 2× 3×) is a row of secondary buttons. The chosen factor has `aria-pressed="true"`, an accent fill, and an underline, so the state isn't carried by color alone. Scaled amounts are bold on a `--color-accent-soft` fill. While scaled, a label-voice note says only the ingredient amounts change. The "Recipe at a glance" table's amounts scale with the list. At 1× the doc's own text comes back exactly. An "Other" text input (bordered, like every input) follows the presets and takes any factor up to 50×: decimals, fractions, or mixed numbers. It scales as you type, and flags a bad value in `--color-danger` (border and message) only on Enter or blur.
 - **Source strikethroughs are removed.** Docs often carry strikethrough left over from checking items off in Google Docs. The loader strips it (keeping the text) so only the checkbox state ever strikes a row through.
 
 ### Recipe list items (home, family, tag pages)
@@ -297,7 +297,9 @@ A tabular view of the recipe (`RecipeGlance.astro`), in a "Recipe at a glance" d
 - **Steps:** the label is in the heading face, 700. Temperature, time and "after: preheat oven" are on their own lines below it, in `--color-text-muted`. The fill deepens with the step's depth, mixed in OKLab from `--color-surface` (30% `--color-accent-soft`) to `--color-accent-soft`.
 - **Hands-off steps** (bake, chill, rest): a 135° hatch in `--color-pattern` over the fill, and the words "hands off", so the state isn't carried by the pattern alone.
 - **Above the table:** total time, hands-on time and equipment as label-voice terms, and setup that takes no ingredients ("First: preheat oven to 350°F") as a line. **Below it:** a label-voice note that the recipe text wins if they disagree.
-- **Small screens:** the table scrolls sideways in its own region, with the ingredient column sticky.
+- **Durations** in the table are timer buttons, as in the recipe text. A timer's default label comes from the step's full instruction (`data-step-text`), not the cell's few words.
+- **Scaling:** the recipe scaler scales the table's ingredient amounts and portions too, highlighted as in the list.
+- **Small screens:** the table scrolls sideways in its own region, with the ingredient column sticky. While it's wider than its space, a label-voice hint above it says to scroll sideways. A container query narrows the columns below 30rem.
 - **Print:** printed only when it's open.
 
 Measured contrast (WCAG 2.x) for text on the step fills, from the lightest to the deepest tint:
