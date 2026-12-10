@@ -1,16 +1,16 @@
 /**
  * The environment the code is running in, for client scripts, server rendering and Vitest. In
- * `astro.config.mjs`, use `./buildEnv` instead: the `astro:env` modules don't exist yet there.
+ * `astro.config.mjs`, use `./buildEnv` instead.
  */
-import { CLAUDE_ENV, IS_PR_DEPLOY } from 'astro:env/client';
+import { ENV } from 'varlock/env';
 import getAppMode from './getAppMode';
 
 export type { AppMode } from './getAppMode';
 
 export const appMode = getAppMode({
   isDev: import.meta.env.DEV,
-  claudeEnv: CLAUDE_ENV,
-  prDeploy: IS_PR_DEPLOY,
+  claudeEnv: ENV.CLAUDE_ENV,
+  prDeploy: ENV.IS_PR_DEPLOY,
 });
 
 /** True on the dev server (`astro dev`). */

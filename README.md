@@ -91,6 +91,12 @@ Aliases are configured for the following directories:
 
 `.github/workflows/prod.yml` type checks, tests, builds and deploys each push to `main`. `.github/workflows/pr-deploy.yml` does the same for each pull request, but deploys it as a [Workers Preview](https://developers.cloudflare.com/workers/configuration/previews/) and comments its URL on the PR. PR builds have `IS_PR_DEPLOY=true`, so features behind `staging` feature flags are on in them.
 
+### Environment variables and secrets
+
+[Varlock](https://varlock.dev) checks the site's environment variables against `.env.schema`, which lists each one with its type, whether it's required and whether it's a secret. Code reads them with `import { ENV } from 'varlock/env'`. Put your own values, including secrets, in `.env.local` (git-ignored), not in `.dev.vars`, which Varlock replaces, and declare each one in `.env.schema`: Varlock treats a key it doesn't know as a secret. Deploys run through `varlock-wrangler`, which uploads the variables to the Worker, secrets as Cloudflare secrets. Run `pnpm exec varlock load --agent` to see whether everything's set.
+
+The Google Drive credentials are the exception: only the build needs them, and they must never reach the Worker. Locally they go in `.env.build.local` (git-ignored), which `astro.config.mjs` loads for `astro dev` and `astro build` and Varlock doesn't, so a local deploy can't upload them. In CI they're set only on the build step, not on the deploy step.
+
 ### Daily builds (off by default)
 
 To rebuild and deploy the site every day at 15:00 UTC, uncomment the `schedule` trigger in `.github/workflows/prod.yml`. This lets you schedule posts, by leaving posts dated in the future out of each build.
@@ -103,4 +109,4 @@ To rebuild and deploy the site every day at 15:00 UTC, uncomment the `schedule` 
 
 `@layouts/Base.astro` invokes the utility function `logCommitHash` (from `@utils`) to log the current build's commit hash on page load. This hash is provided by the deployment pipeline.
 
-**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH: ${{ ... }}` from the workflows in `.github/workflows/`.
+**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH` from `.env.schema` and from the workflows in `.github/workflows/`.

@@ -1,6 +1,6 @@
 /**
- * `process.env`-based environment checks for `astro.config.mjs`, where the `astro:env` modules
- * (and so `./env`) don't exist yet. Everywhere else, use `./env`.
+ * `process.env`-based environment checks for `astro.config.mjs`, where `./env` doesn't work
+ * (`import.meta.env.DEV` isn't set while the config loads). Everywhere else, use `./env`.
  */
 
 type Env = Record<string, string | undefined>;
