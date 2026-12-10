@@ -222,7 +222,11 @@ Use the heading face at 700 weight with `--step--1`/`--step-0` sizes, and paddin
 
 - A single column (`l-stack`) at most 36rem wide, with the primary button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button, in the label voice.
 - Notices ("Check your email", an expired link) are a flat `--color-surface` panel padded `--space-s`: no border or rule. An error notice sets its text in `--color-danger`, 600 weight.
-- The pages start with the title band, like every other page: "← All recipes" on the left, and the navbar's Account link (a secondary button, shown only while accounts are on) on the right.
+- The pages start with the title band, like every other page: "← All recipes" on the left, and the navbar's Account link (a secondary button with a person icon, shown only while accounts are on) on the right.
+
+### Navbar on a phone
+
+Below 40rem, the navbar's labeled buttons (Account, Install) drop their visible text and become square 44px icon buttons like the theme toggle, their labels kept for screen readers (`u-sr-only-narrow`). Otherwise they crowd the homepage title and wrap the back button.
 
 ### Destructive actions (deleting an account)
 

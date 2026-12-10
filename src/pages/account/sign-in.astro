@@ -36,7 +36,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 		</header>
 
 		{linkFailed && (
-			<p class="notice u-danger" role="alert">
+			<p id="link-failed" class="notice u-danger" role="alert">
 				That sign-in link has expired or has already been used. Ask for a new one below.
 			</p>
 		)}
@@ -125,6 +125,8 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 		status.textContent = '';
 		sentTo.textContent = email.value.trim();
 		form.hidden = true;
+		// The expired-link notice asks for a new link "below", which has just been sent.
+		document.getElementById('link-failed')?.remove();
 		sent.hidden = false;
 		sent.focus();
 	});

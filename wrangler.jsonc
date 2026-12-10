@@ -9,7 +9,7 @@
     "binding": "ASSETS",
     // Server-rendered routes. A browser's navigation to a path with no built file otherwise
     // gets the 404 page without the Worker running (see AGENTS.md's "User Accounts").
-    "run_worker_first": ["/api/*", "/account/*"]
+    "run_worker_first": ["/api/*", "/account", "/account/*"]
   },
   "compatibility_date": "2026-08-20",
   "compatibility_flags": ["nodejs_compat"],

@@ -2,11 +2,12 @@
 // "Install" button for the navbar. Hidden until the browser says the site can be installed
 // (beforeinstallprompt: Chrome and Edge, mostly Android; iOS Safari never fires it), then it opens
 // the browser's own install prompt. Gone again once the app is installed or when running as one.
+// On a phone it's an icon button (u-sr-only-narrow: see NavBar.astro).
 ---
 
 <button id="install-app" type="button" class="install-app button-secondary" hidden>
 	<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 20h16"/></svg>
-	Install
+	<span class="u-sr-only-narrow">Install</span>
 </button>
 
 <script is:inline>
