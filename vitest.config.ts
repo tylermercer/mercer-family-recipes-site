@@ -1,9 +1,11 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    // Agent worktrees are full checkouts of other branches; their tests aren't this checkout's.
+    exclude: [...configDefaults.exclude, '.claude/worktrees/**'],
     server: {
       deps: {
         external: ['googleapis', 'word-extractor', 'mammoth', 'turndown'],
