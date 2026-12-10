@@ -1,0 +1,12 @@
+---
+// The navbar's link to the visitor's account (or to signing in, which /account/ redirects to when
+// they're signed out). NavBar.astro shows it only while the user-accounts flag is on. On a phone
+// it's an icon button, its label read only by screen readers (u-sr-only-narrow), so the navbar
+// still fits beside the page's title or back button.
+const onAccountPage = /^\/account(\/|$)/.test(Astro.url.pathname);
+---
+
+<a href="/account/" role="button" class="button-secondary" aria-current={onAccountPage ? 'page' : undefined}>
+	<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+	<span class="u-sr-only-narrow">Account</span>
+</a>

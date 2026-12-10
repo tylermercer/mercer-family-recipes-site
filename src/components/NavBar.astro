@@ -4,6 +4,7 @@
 // link (while the user-accounts flag is on), the install button (when the browser offers one), and
 // the theme toggle. Use it once per page, since both have ids.
 import { isFeatureEnabled } from '../featureFlags';
+import AccountLink from '@components/AccountLink.astro';
 import InstallAppButton from '@components/InstallAppButton.astro';
 import ThemeToggle from '@components/ThemeToggle.astro';
 ---
@@ -14,7 +15,7 @@ import ThemeToggle from '@components/ThemeToggle.astro';
 	</div>
 	<div class="navbar-end u-hide-on-print">
 		<slot name="actions" />
-		{isFeatureEnabled('user-accounts') && <a href="/account/" role="button" class="button-secondary">Account</a>}
+		{isFeatureEnabled('user-accounts') && <AccountLink />}
 		<InstallAppButton />
 		<ThemeToggle />
 	</div>
@@ -46,5 +47,14 @@ import ThemeToggle from '@components/ThemeToggle.astro';
 		font-size: var(--step-4);
 		line-height: var(--lh-4);
 		block-size: 1lh;
+	}
+
+	/* On a phone, buttons whose label is u-sr-only-narrow (Account, Install) show only their icon,
+	   as square 44px buttons like the theme toggle, so the bar fits beside the title. */
+	@media (width < 40rem) {
+		.navbar-end > :global(:is(button, a[role=button]):has(.u-sr-only-narrow)) {
+			min-inline-size: 44px;
+			padding-inline: var(--space-2xs);
+		}
 	}
 </style>
