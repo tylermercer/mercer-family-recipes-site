@@ -7,10 +7,10 @@ import { createAuth, type Session } from './auth';
  * signed out (or accounts are off). For server-rendered pages and endpoints only: prerendered pages
  * are built once for everyone, so they can't know who's reading.
  */
-export async function getSession(headers: Headers): Promise<Session | undefined> {
+export async function getSession(request: Request): Promise<Session | undefined> {
   if (!isFeatureEnabled('user-accounts')) return undefined;
   const d1 = getD1();
   if (!d1) return undefined;
-  const session = await createAuth(d1).api.getSession({ headers });
+  const session = await createAuth(d1, request.url).api.getSession({ headers: request.headers });
   return session ?? undefined;
 }

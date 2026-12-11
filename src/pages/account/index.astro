@@ -11,7 +11,7 @@ if (!isFeatureEnabled('user-accounts')) {
 	// An empty 404 gets the site's 404 page.
 	return new Response(null, { status: 404 });
 }
-const session = await getSession(Astro.request.headers);
+const session = await getSession(Astro.request);
 if (!session) {
 	return Astro.redirect('/account/sign-in/');
 }
@@ -29,7 +29,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			</NavBar>
 			<h1>Your account</h1>
 			<p class="u-step-1">
-				Signed in as <strong class="u-break-words">{user.email}</strong>
+				Signed in as <strong>{user.name}</strong>{user.username && <> (<span class="u-break-words">@{user.username}</span>)</>}
 			</p>
 		</header>
 
@@ -51,28 +51,28 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			<p id="name-status" class="u-label" role="status"></p>
 		</form>
 
+		<section class="l-stack l-space-s account-form" aria-labelledby="passkeys-heading">
+			<h2 id="passkeys-heading" class="u-step-1">Passkeys</h2>
+			<p>
+				A passkey works on the device (or password manager) that made it. To sign in on another
+				device, sign in there with this one (your browser can show a QR code to scan with this
+				device), then add a passkey there. Or open your invite link on it.
+			</p>
+			<div class="l-cluster">
+				<button type="button" id="add-passkey" class="button-secondary">Add a passkey on this device</button>
+			</div>
+			<p id="passkey-status" class="u-label" role="status"></p>
+		</section>
+
+
 		<div class="l-cluster">
 			<button type="button" id="sign-out" class="button-secondary">Sign out</button>
 		</div>
-
-		<details class="delete">
-			<summary>Delete your account</summary>
-			<div class="l-stack l-space-s delete-body">
-				<p>
-					This deletes your account and signs you out everywhere. It can't be undone, though you can
-					make a new account with the same email address later.
-				</p>
-				<div class="l-cluster">
-					<button type="button" id="delete-account" class="button-danger">Delete my account</button>
-				</div>
-				<p id="delete-status" class="u-label" role="status"></p>
-			</div>
-		</details>
 	</main>
 </Layout>
 
 <script>
-	import { authClient } from '../../auth/authClient';
+	import { authClient, authErrorCode } from '../../auth/authClient';
 
 	const nameForm = document.getElementById('name-form') as HTMLFormElement;
 	const nameInput = nameForm.elements.namedItem('name') as HTMLInputElement;
@@ -88,35 +88,30 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 		nameStatus.textContent = error ? 'We couldn\'t save your name. Try again in a moment.' : 'Saved.';
 	});
 
+	const addPasskey = document.getElementById('add-passkey') as HTMLButtonElement;
+	const passkeyStatus = document.getElementById('passkey-status') as HTMLElement;
+	addPasskey.addEventListener('click', async () => {
+		addPasskey.disabled = true;
+		passkeyStatus.textContent = 'Follow your device\'s prompts to make the passkey…';
+		const { error } = await authClient.passkey.addPasskey();
+		addPasskey.disabled = false;
+		if (!error) {
+			passkeyStatus.textContent = 'Added. You can sign in with it on this device.';
+		} else if (authErrorCode(error) === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') {
+			passkeyStatus.textContent = 'This device already has a passkey for your account.';
+		} else if (authErrorCode(error) === 'ERROR_CEREMONY_ABORTED') {
+			passkeyStatus.textContent = 'Cancelled.';
+		} else {
+			passkeyStatus.textContent = 'Your device didn\'t make the passkey. Try again in a moment.';
+		}
+	});
+
+
 	const signOut = document.getElementById('sign-out') as HTMLButtonElement;
 	signOut.addEventListener('click', async () => {
 		signOut.disabled = true;
 		await authClient.signOut();
 		window.location.assign('/');
-	});
-
-	const deleteButton = document.getElementById('delete-account') as HTMLButtonElement;
-	const deleteStatus = document.getElementById('delete-status') as HTMLElement;
-	deleteButton.addEventListener('click', async () => {
-		deleteButton.disabled = true;
-		deleteStatus.textContent = 'Deleting…';
-		const { error } = await authClient.deleteUser();
-		if (!error) {
-			window.location.assign('/');
-			return;
-		}
-		deleteButton.disabled = false;
-		// Better Auth only deletes accounts from a recent sign-in (within a day).
-		if (error.code === 'SESSION_EXPIRED') {
-			deleteStatus.innerHTML = 'To delete your account, <a href="#" id="sign-in-again">sign in again</a> first.';
-			document.getElementById('sign-in-again')?.addEventListener('click', async (event) => {
-				event.preventDefault();
-				await authClient.signOut();
-				window.location.assign('/account/sign-in/');
-			});
-		} else {
-			deleteStatus.textContent = 'We couldn\'t delete your account. Try again in a moment.';
-		}
 	});
 </script>
 
@@ -127,25 +122,5 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 	[role=status]:empty {
 		display: none;
-	}
-
-	// Set apart by a hairline (the footer-style --color-rule divider) and the danger color on its
-	// summary, which takes the site's disclosure style (base.scss).
-	.delete {
-		padding-block-start: var(--space-m);
-		border-block-start: 1px solid var(--color-rule);
-
-		summary {
-			display: inline-flex;
-			align-items: center;
-			min-block-size: 44px;
-			color: var(--color-danger);
-		}
-	}
-
-	// Indented under the summary's text, past its marker, as the site's other disclosures are.
-	.delete-body {
-		padding-inline-start: 1.1em;
-		margin-block-start: var(--space-s);
 	}
 </style>
