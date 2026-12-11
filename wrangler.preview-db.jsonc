@@ -1,0 +1,13 @@
+// Only for `pnpm db:migrate:preview`: `wrangler d1 migrations apply` doesn't read the `previews`
+// block in wrangler.jsonc, so this names the preview database the same way.
+{
+  "name": "mercer-fam-recipes",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mercer-fam-recipes-db-preview",
+      "database_id": "bdd106dc-d9dc-4586-b5f9-0aef06f90694",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

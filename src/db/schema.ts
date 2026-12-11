@@ -7,9 +7,19 @@
  */
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 
+/**
+ * The family's accounts. `pnpm family-members` adds them to each database (they aren't in the
+ * repo), never signing up: each person adds a passkey through their invite link
+ * (src/pages/account/join.astro).
+ * `email` is required by Better Auth, so they get placeholder addresses on the reserved `.invalid`
+ * domain, which never receive mail.
+ */
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
+  /** The display name, which people can change on the account page. */
   name: text('name').notNull(),
+  /** In the person's invite link (src/utils/familyInvite.ts). Lowercase; never changes. */
+  username: text('username').unique(),
   email: text('email').notNull().unique(),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
@@ -28,7 +38,7 @@ export const session = sqliteTable('session', {
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
 }, (t) => [index('session_user_id_idx').on(t.userId)]);
 
-/** How each user signs in. Magic links don't use it, but social sign-in and passwords would. */
+/** How each user signs in. Passkeys don't use it, but social sign-in and passwords would. */
 export const account = sqliteTable('account', {
   id: text('id').primaryKey(),
   accountId: text('account_id').notNull(),
@@ -45,7 +55,7 @@ export const account = sqliteTable('account', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
 }, (t) => [index('account_user_id_idx').on(t.userId)]);
 
-/** Magic-link tokens, until they're used or expire. */
+/** Short-lived values, such as passkey challenges, until they're used or expire. */
 export const verification = sqliteTable('verification', {
   id: text('id').primaryKey(),
   identifier: text('identifier').notNull(),
@@ -54,6 +64,24 @@ export const verification = sqliteTable('verification', {
   createdAt: integer('created_at', { mode: 'timestamp' }),
   updatedAt: integer('updated_at', { mode: 'timestamp' }),
 }, (t) => [index('verification_identifier_idx').on(t.identifier)]);
+
+/** Each user's passkeys (the @better-auth/passkey plugin): a user can have several, one per device. */
+export const passkey = sqliteTable('passkey', {
+  id: text('id').primaryKey(),
+  name: text('name'),
+  publicKey: text('public_key').notNull(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  credentialID: text('credential_id').notNull(),
+  counter: integer('counter').notNull(),
+  deviceType: text('device_type').notNull(),
+  backedUp: integer('backed_up', { mode: 'boolean' }).notNull(),
+  transports: text('transports'),
+  createdAt: integer('created_at', { mode: 'timestamp' }),
+  aaguid: text('aaguid'),
+}, (t) => [
+  index('passkey_user_id_idx').on(t.userId),
+  index('passkey_credential_id_idx').on(t.credentialID),
+]);
 
 /**
  * Better Auth's rate-limit counters (`rateLimit.storage: 'database'`). They live in D1 because
@@ -71,5 +99,6 @@ export const schema = {
   session,
   account,
   verification,
+  passkey,
   rateLimit,
 };
