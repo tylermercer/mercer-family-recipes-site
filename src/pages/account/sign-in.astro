@@ -11,12 +11,9 @@ if (!isFeatureEnabled('user-accounts')) {
 	// An empty 404 gets the site's 404 page.
 	return new Response(null, { status: 404 });
 }
-if (await getSession(Astro.request.headers)) {
+if (await getSession(Astro.request)) {
 	return Astro.redirect('/account/');
 }
-
-// Better Auth sends people back here with `?error=` when a magic link has expired or been used.
-const linkFailed = Astro.url.searchParams.has('error');
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
@@ -30,48 +27,23 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			</NavBar>
 			<h1>Sign in</h1>
 			<p class="u-step-1">
-				Enter your email address and we'll send you a link to sign in. If you don't have an account
-				yet, the link makes one.
+				Sign in with the passkey you made for this site: your device asks for your face, fingerprint
+				or screen lock.
 			</p>
 		</header>
 
-		{linkFailed && (
-			<p id="link-failed" class="notice u-danger" role="alert">
-				That sign-in link has expired or has already been used. Ask for a new one below.
-			</p>
-		)}
-
-		<form id="sign-in-form" class="l-stack l-space-s account-form">
-			<div class="l-stack l-space-3xs">
-				<label for="email" class="u-label">Email address</label>
-				<input
-					type="email"
-					id="email"
-					name="email"
-					autocomplete="username"
-					spellcheck="false"
-					enterkeyhint="send"
-					required
-					data-error="email-error"
-				/>
-				<p id="email-error" class="field-error u-danger u-step--1">
-					Enter an email address in the format you@example.com.
-				</p>
-			</div>
+		<div class="l-stack l-space-s account-form">
 			<div class="l-cluster">
-				<button type="submit">Email me a sign-in link</button>
+				<button type="button" id="sign-in">Sign in with a passkey</button>
 			</div>
 			<p id="sign-in-status" class="u-label" role="status"></p>
-		</form>
+		</div>
 
-		<div id="sign-in-sent" class="notice l-stack l-space-xs" hidden tabindex="-1">
-			<h2 class="u-step-1">Check your email</h2>
+		<div class="notice l-stack l-space-xs">
+			<h2 class="u-step-1">First time here, or on a new device?</h2>
 			<p>
-				We sent a sign-in link to <strong id="sent-to" class="u-break-words"></strong>. It works once,
-				for the next 10 minutes. Open it in this browser to sign in.
-			</p>
-			<p class="u-label">
-				No email? Check your spam folder, or <a href="/account/sign-in/">try again</a>.
+				Open the invite link you were sent, made just for you, to make a passkey on this device. If
+				you can't find it, ask for it again.
 			</p>
 		</div>
 
@@ -82,53 +54,23 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 </Layout>
 
 <script>
-	import { authClient } from '../../auth/authClient';
+	import { authClient, authErrorCode, isPasskeyCancelled } from '../../auth/authClient';
 
-	const form = document.getElementById('sign-in-form') as HTMLFormElement;
-	const email = form.elements.namedItem('email') as HTMLInputElement;
-	const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
+	const button = document.getElementById('sign-in') as HTMLButtonElement;
 	const status = document.getElementById('sign-in-status') as HTMLElement;
-	const sent = document.getElementById('sign-in-sent') as HTMLElement;
-	const sentTo = document.getElementById('sent-to') as HTMLElement;
 
-	// Point the field at its error message only while the message shows (once the reader has left
-	// the field invalid, or tried to submit it), so screen readers don't read a hidden error.
-	function syncError() {
-		const invalid = email.matches(':user-invalid');
-		email.setAttribute('aria-invalid', String(invalid));
-		if (invalid) email.setAttribute('aria-describedby', 'email-error');
-		else email.removeAttribute('aria-describedby');
-	}
-	email.addEventListener('blur', syncError);
-	email.addEventListener('input', syncError);
-	// A submit the browser blocks fires 'invalid' on the field, and counts as interaction.
-	email.addEventListener('invalid', () => queueMicrotask(syncError));
-	syncError();
-
-	form.addEventListener('submit', async (event) => {
-		event.preventDefault();
+	button.addEventListener('click', async () => {
 		button.disabled = true;
-		status.textContent = 'Sending…';
-		const { error } = await authClient.signIn.magicLink({
-			email: email.value.trim(),
-			callbackURL: '/account/',
-			errorCallbackURL: '/account/sign-in/',
-		});
-		button.disabled = false;
-
-		if (error) {
-			status.textContent = error.status === 429
-				? 'Too many sign-in emails were asked for from here. Wait a few minutes, then try again.'
-				: 'We couldn\'t send the email. Try again in a moment.';
+		status.textContent = 'Waiting for your passkey…';
+		const { error } = await authClient.signIn.passkey();
+		if (!error) {
+			window.location.assign('/account/');
 			return;
 		}
-		status.textContent = '';
-		sentTo.textContent = email.value.trim();
-		form.hidden = true;
-		// The expired-link notice asks for a new link "below", which has just been sent.
-		document.getElementById('link-failed')?.remove();
-		sent.hidden = false;
-		sent.focus();
+		button.disabled = false;
+		status.textContent = isPasskeyCancelled(authErrorCode(error))
+			? 'Sign-in was cancelled, or this device has no passkey for the site. Try again, or use the invite link to make one.'
+			: 'We couldn\'t sign you in with that passkey. Try again in a moment.';
 	});
 </script>
 
@@ -143,24 +85,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 		background-color: var(--color-surface);
 	}
 
-	.u-danger {
-		font-weight: 600;
-	}
-
-	// Shown once the reader has left the field invalid, or tried to submit it.
-	.field-error {
-		display: none;
-	}
-
-	input:user-invalid + .field-error {
-		display: block;
-	}
-
 	[role=status]:empty {
 		display: none;
-	}
-
-	#sign-in-sent:focus {
-		outline: none;
 	}
 </style>

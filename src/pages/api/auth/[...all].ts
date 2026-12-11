@@ -15,5 +15,5 @@ export const ALL: APIRoute = async ({ request }) => {
     console.error('User accounts need a D1 database bound as DB in wrangler.jsonc (see AGENTS.md).');
     return new Response('Accounts are unavailable', { status: 503 });
   }
-  return createAuth(d1).handler(request);
+  return createAuth(d1, request.url).handler(request);
 };

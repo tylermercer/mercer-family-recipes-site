@@ -8,6 +8,20 @@
       "when": 1796847292328,
       "tag": "0000_user-accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796942338591,
+      "tag": "0001_family-passkeys",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796942341708,
+      "tag": "0002_family-members",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,125 @@
+---
+import Layout from '@layouts/Base.astro';
+import NavBar from '@components/NavBar.astro';
+import { isFeatureEnabled } from '../../featureFlags';
+import { getSession } from '../../auth/getSession';
+
+// A person's invite link opens this page, with their username and its token in the fragment
+// (src/utils/familyInvite.ts). Their device makes a passkey for that account, which signs them in.
+// Server-rendered, so a visitor who's already signed in goes to their account page, where "Add a
+// passkey" adds one to their own account.
+export const prerender = false;
+
+if (!isFeatureEnabled('user-accounts')) {
+	return new Response(null, { status: 404 });
+}
+if (await getSession(Astro.request)) {
+	return Astro.redirect('/account/');
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+
+<Layout title="Make your passkey">
+	<main class="u-guttered l-stack l-space-l">
+		<header class="u-hero l-stack l-space-s">
+			<NavBar>
+				<nav>
+					<a href="/" role="button">&larr; All recipes</a>
+				</nav>
+			</NavBar>
+			<h1>Make your passkey</h1>
+			<p class="u-step-1">
+				Your device will make a passkey for your account. From then on, you sign in on this device
+				with your face, fingerprint or screen lock: no password.
+			</p>
+		</header>
+
+		<p id="no-invite" class="notice u-danger" role="alert" hidden>
+			This page needs your invite link. Open the link you were sent again, or ask for a new one.
+		</p>
+
+		<div id="join" class="l-stack l-space-s account-form" hidden>
+			<p>
+				This link is for <strong id="join-username" class="u-break-words"></strong>. If that's not you,
+				don't use it: ask for your own link.
+			</p>
+			<div class="l-cluster">
+				<button type="button" id="make-passkey">Make my passkey</button>
+			</div>
+			<p id="join-status" class="u-label" role="status"></p>
+		</div>
+
+		<p class="u-label">
+			Already made one on this device? <a href="/account/sign-in/">Sign in</a>.
+		</p>
+
+		<noscript>
+			<p class="notice">Making a passkey needs JavaScript. Turn it on and reload the page.</p>
+		</noscript>
+	</main>
+</Layout>
+
+<script>
+	import { authClient, authErrorCode, isPasskeyCancelled } from '../../auth/authClient';
+	import { encodeInviteClaim, parseInviteFragment } from '@utils/familyInvite';
+
+	// Opening another link in this tab only changes the fragment, which doesn't reload the page.
+	window.addEventListener('hashchange', () => window.location.reload());
+
+	const claim = parseInviteFragment(window.location.hash);
+	const join = document.getElementById('join') as HTMLElement;
+	const button = document.getElementById('make-passkey') as HTMLButtonElement;
+	const status = document.getElementById('join-status') as HTMLElement;
+
+	if (!claim) {
+		(document.getElementById('no-invite') as HTMLElement).hidden = false;
+	} else {
+		(document.getElementById('join-username') as HTMLElement).textContent = `@${claim.username}`;
+		join.hidden = false;
+
+		button.addEventListener('click', async () => {
+			button.disabled = true;
+			status.textContent = 'Follow your device\'s prompts to make the passkey…';
+			const { error } = await authClient.passkey.addPasskey({
+				context: encodeInviteClaim(claim),
+				createSession: true,
+			});
+			if (!error) {
+				window.location.assign('/account/');
+				return;
+			}
+			button.disabled = false;
+			const code = authErrorCode(error);
+			if (code === 'INVALID_INVITE' || code === 'UNKNOWN_USERNAME') {
+				status.textContent = 'This invite link doesn\'t work. Ask for a new one.';
+			} else if (code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') {
+				status.textContent = 'This device already has a passkey for your account.';
+				status.insertAdjacentHTML('beforeend', ' <a href="/account/sign-in/">Sign in with it</a>.');
+			} else if (isPasskeyCancelled(code)) {
+				status.textContent = 'Making the passkey was cancelled. Try again when you\'re ready.';
+			} else {
+				status.textContent = 'Your device didn\'t make the passkey. Try again, or try another browser.';
+			}
+		});
+	}
+</script>
+
+<style lang="scss">
+	.account-form {
+		max-inline-size: 36rem;
+	}
+
+	// A flat --color-surface panel (DESIGN.md: no borders, radius or shadow).
+	.notice {
+		padding: var(--space-s);
+		background-color: var(--color-surface);
+	}
+
+	.u-danger {
+		font-weight: 600;
+	}
+
+	[role=status]:empty {
+		display: none;
+	}
+</style>

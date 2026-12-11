@@ -267,7 +267,9 @@
         // Flagged once the reader has left the field invalid (:user-invalid, not :invalid, so an
         // empty required field isn't flagged before it's touched). The error message under the
         // field is the non-color cue.
-        &:user-invalid {
+        // [aria-invalid] covers errors that scripts find, such as a username the server doesn't know.
+        &:user-invalid,
+        &[aria-invalid="true"] {
             border-color: var(--color-danger);
         }
     }
