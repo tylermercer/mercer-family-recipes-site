@@ -33,6 +33,10 @@ jobs:
     env:
       PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
       IS_PR_DEPLOY: 'true'
+      # User accounts (AGENTS.md's "User Accounts"). Previews get their own secret, so a preview
+      # can't sign sessions production accepts.
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET_PREVIEW }}
+      INVITE_LINK_SECRET: ${{ secrets.INVITE_LINK_SECRET }}
 
     steps:
       - name: Record workflow start time
