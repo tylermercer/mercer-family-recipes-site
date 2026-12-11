@@ -17,6 +17,19 @@
     "enabled": true
   },
   "kv_namespaces": [],
+  // Pull requests' previews (`wrangler preview`) get their own D1 database for user accounts,
+  // since they don't share production's bindings. Production has none yet: the user-accounts
+  // flag is at `staging` (see AGENTS.md's "User Accounts").
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "mercer-fam-recipes-db-preview",
+        "database_id": "bdd106dc-d9dc-4586-b5f9-0aef06f90694",
+        "migrations_dir": "migrations"
+      }
+    ]
+  },
   // Production is served only on the custom domain; workers.dev is off so a
   // Worker-scoped API token can deploy (the workers.dev subdomain lookup is
   // account-level). Preview URLs stay on for PR deploys.
