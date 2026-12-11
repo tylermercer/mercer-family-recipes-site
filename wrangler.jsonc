@@ -9,17 +9,22 @@
     "binding": "ASSETS",
     // Server-rendered routes. A browser's navigation to a path with no built file otherwise
     // gets the 404 page without the Worker running (see AGENTS.md's "User Accounts").
-    "run_worker_first": ["/api/*", "/account", "/account/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/account",
+      "/account/*"
+    ]
   },
   "compatibility_date": "2026-08-20",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "observability": {
     "enabled": true
   },
   "kv_namespaces": [],
   // Pull requests' previews (`wrangler preview`) get their own D1 database for user accounts,
-  // since they don't share production's bindings. Production has none yet: the user-accounts
-  // flag is at `staging` (see AGENTS.md's "User Accounts").
+  // since they don't share production's bindings.
   "previews": {
     "d1_databases": [
       {
@@ -40,6 +45,14 @@
       "pattern": "familyrecipes.tylermercer.net",
       "zone_name": "tylermercer.net",
       "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "DB",
+      "database_id": "42ab5c6d-85c9-4c39-a2c6-2c3ecf591d0b",
+        "migrations_dir": "migrations"
     }
   ]
 }
