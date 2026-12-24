@@ -56,8 +56,17 @@ const STEP_BLOCK = 'li, p, td, th, dd, dt, blockquote, h1, h2, h3, h4, h5, h6';
 /**
  * The text of the step a duration button sits in (its list item or paragraph), with where the
  * button's own text starts and ends in it. For a timer's default label.
+ *
+ * A block can give its step's text in `data-step-text` instead, when its own text isn't a sentence:
+ * a "Recipe at a glance" step cell shows "bake / 20 minutes / hands off", but its step reads
+ * "Bake 20 minutes until golden."
  */
 export function stepTextAround(button: Element): { text: string; start: number; end: number } {
+  const own = button.textContent ?? '';
+  const given = button.closest<HTMLElement>('[data-step-text]')?.dataset.stepText;
+  const at = given?.indexOf(own) ?? -1;
+  if (given && own && at >= 0) return { text: given, start: at, end: at + own.length };
+
   const block = button.parentElement?.closest(STEP_BLOCK) ?? button.parentElement ?? button;
   const range = button.ownerDocument.createRange();
   range.selectNodeContents(block);
@@ -66,6 +75,5 @@ export function stepTextAround(button: Element): { text: string; start: number; 
   range.selectNodeContents(block);
   range.setStartAfter(button);
   const after = range.toString();
-  const own = button.textContent ?? '';
   return { text: before + own + after, start: before.length, end: before.length + own.length };
 }

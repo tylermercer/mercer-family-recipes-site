@@ -4,6 +4,9 @@
  * design-docs/2026-12-10-recipe-glance-tables.md). Ingredients run down the left; each step is a
  * block spanning the ingredients that flow into it. Renders nothing when the graph can't be laid
  * out as a table.
+ *
+ * Durations in it are timer buttons: `data-recipe-title` names the timers (CookingTimers.astro),
+ * and each step cell's `data-step-text` gives its full instruction for the timer's label.
  */
 import { layoutRecipe } from '@utils/recipeGlance/layout';
 import { recipeTiming, recipeEquipment, formatMinuteRange } from '@utils/recipeGlance/timing';
@@ -68,11 +71,11 @@ const timeKnown = timing.total.max > 0;
 ---
 
 {layout && (
-	<details class="recipe-glance" data-pagefind-ignore>
+	<details class="recipe-glance" data-pagefind-ignore data-recipe-title={doc.meta.title}>
 		<summary>Recipe at a glance</summary>
 		<div class="recipe-glance-body l-stack l-space-s">
 			{(timeKnown || equipment.length > 0) && (
-				<dl class="recipe-glance-facts l-cluster l-space-m">
+				<dl class="recipe-glance-facts l-cluster l-space-m" data-no-timers>
 					{timeKnown && (
 						<div>
 							<dt class="u-label">Total time</dt>
@@ -99,6 +102,7 @@ const timeKnown = timing.total.max > 0;
 					{layout.prerequisites.map((step) => [step.instruction, ...stepDetails(step).filter((d) => !step.instruction.includes(d))].join(', ')).join('; ')}
 				</p>
 			)}
+			<p class="recipe-glance-hint u-label" aria-hidden="true" hidden>Scroll sideways for every step →</p>
 			<div class="recipe-glance-scroll" role="region" aria-label={`${doc.meta.title} at a glance`} tabindex="0">
 				<table class="recipe-glance-table">
 					<tbody>
@@ -126,6 +130,7 @@ const timeKnown = timing.total.max > 0;
 									return (
 										<td
 											class:list={['recipe-glance-step', { 'recipe-glance-passive': passive }]}
+											data-step-text={step.instruction}
 											style={`--tint: ${Math.min(cell.depth, MAX_TINT) / MAX_TINT}`}
 											rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
 											colspan={cell.colSpan > 1 ? cell.colSpan : undefined}
@@ -134,7 +139,7 @@ const timeKnown = timing.total.max > 0;
 											{details.length > 0 && <span class="recipe-glance-detail">{details.join(' · ')}</span>}
 											{passive && <span class="recipe-glance-detail">hands off</span>}
 											{after.length > 0 && <span class="recipe-glance-detail">after: {after.join(', ')}</span>}
-											{step.label && step.label !== step.instruction && <span class="u-sr-only">({step.instruction})</span>}
+											{step.label && step.label !== step.instruction && <span class="u-sr-only" data-no-timers>({step.instruction})</span>}
 										</td>
 									);
 								})}
@@ -150,6 +155,31 @@ const timeKnown = timing.total.max > 0;
 		</div>
 	</details>
 )}
+
+<script>
+	import { markDurations } from '@utils/markDurations';
+
+	// Durations in the table start timers, as they do in the recipe (CookingTimers.astro handles
+	// the clicks). The hint shows only while the table is wider than its space.
+	function initRecipeGlance() {
+		const glance = document.querySelector<HTMLElement>('.recipe-glance');
+		if (!glance) return;
+		markDurations(glance);
+		const scroll = glance.querySelector<HTMLElement>('.recipe-glance-scroll');
+		const hint = glance.querySelector<HTMLElement>('.recipe-glance-hint');
+		if (!scroll || !hint) return;
+		const update = () => {
+			hint.hidden = scroll.scrollWidth <= scroll.clientWidth + 1;
+		};
+		new ResizeObserver(update).observe(scroll);
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initRecipeGlance);
+	} else {
+		initRecipeGlance();
+	}
+</script>
 
 <style>
 	/* Printed when it's open; a closed one would print as a stray heading. */
@@ -187,6 +217,11 @@ const timeKnown = timing.total.max > 0;
 		position: relative;
 		overflow-x: auto;
 		max-inline-size: 100%;
+		container-type: inline-size;
+	}
+
+	.recipe-glance-hint {
+		margin: 0;
 	}
 
 	/* No grid lines: fills are separated by a little page-colored space. It's drawn as each cell's
@@ -249,5 +284,30 @@ const timeKnown = timing.total.max > 0;
 	.recipe-glance-detail {
 		display: block;
 		color: var(--color-text-muted);
+	}
+
+	/* Amounts changed by the recipe scaler (RecipeScaler.astro, which adds these spans), highlighted
+	   as in the ingredient list. */
+	.recipe-glance-table :global(.scaled-qty.is-scaled) {
+		background-color: var(--color-accent-soft);
+		color: var(--color-text);
+		font-weight: 700;
+		padding-inline: 0.15em;
+	}
+
+	/* Phones: narrower columns, so more of the table fits before it scrolls. */
+	@container (max-width: 30rem) {
+		.recipe-glance-table :is(th, td) {
+			padding: var(--space-3xs);
+		}
+
+		.recipe-glance-ingredient {
+			min-inline-size: 7.5em;
+			max-inline-size: 9.5em;
+		}
+
+		.recipe-glance-step {
+			min-inline-size: 4.5em;
+		}
 	}
 </style>
