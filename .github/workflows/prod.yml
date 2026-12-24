@@ -6,6 +6,8 @@ name: Production Deployment
 # - GOOGLE_DRIVE_FOLDER_ID
 # - GOOGLE_SERVICE_ACCOUNT_EMAIL
 # - GOOGLE_PRIVATE_KEY
+# - BETTER_AUTH_SECRET
+# - INVITE_LINK_SECRET_PROD
 
 on:
   push:
@@ -34,6 +36,10 @@ jobs:
     # reads them twice: when building, and when deploying, to upload them to the Worker.
     env:
       PUBLIC_COMMIT_HASH: ${{ github.sha }}
+      # User accounts (AGENTS.md's "User Accounts"). Production has its own secrets, so sessions and
+      # invite links from previews don't work here.
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      INVITE_LINK_SECRET: ${{ secrets.INVITE_LINK_SECRET_PROD }}
 
     steps:
       - name: Checkout repository
@@ -85,8 +91,6 @@ jobs:
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
           GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_EMAIL }}
           GOOGLE_PRIVATE_KEY: ${{ secrets.GOOGLE_PRIVATE_KEY }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          INVITE_LINK_SECRET: ${{ secrets.INVITE_LINK_SECRET }}
         run: |
           pnpm build
           # Drop cache entries no build has used in 30 days, before the cache is saved.
