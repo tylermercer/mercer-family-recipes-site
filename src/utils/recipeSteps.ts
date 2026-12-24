@@ -27,12 +27,18 @@ export const MAX_STEP_LENGTH = 200;
 
 const HEADING = 'h1, h2, h3, h4, h5, h6';
 
+// DOM constants by value rather than from the global `Node`, so this also runs at build time on a
+// server-side DOM (recipeGlance/parseRecipe.ts), where there are no browser globals.
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+const DOCUMENT_POSITION_FOLLOWING = 4;
+
 function headingLevel(element: Element): number {
   return Number(element.tagName.slice(1));
 }
 
 function precedes(a: Node, b: Node): boolean {
-  return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return Boolean(a.compareDocumentPosition(b) & DOCUMENT_POSITION_FOLLOWING);
 }
 
 function cleanText(text: string | null): string {
@@ -82,14 +88,14 @@ function stepFromItem(li: Element): Omit<RecipeStep, 'section'> | null {
   const copy = li.cloneNode(true) as Element;
   let title: string | undefined;
 
-  const lead = [...copy.childNodes].find((node) => !(node.nodeType === Node.TEXT_NODE && !node.textContent?.trim()));
-  if (lead instanceof Element && /^(strong|b)$/i.test(lead.tagName)) {
+  const lead = [...copy.childNodes].find((node) => !(node.nodeType === TEXT_NODE && !node.textContent?.trim()));
+  if (lead?.nodeType === ELEMENT_NODE && /^(strong|b)$/i.test((lead as Element).tagName)) {
     const text = cleanText(lead.textContent);
     const next = lead.nextSibling;
     if (text.endsWith(':')) {
       title = text.slice(0, -1).trim();
       lead.remove();
-    } else if (next?.nodeType === Node.TEXT_NODE && /^\s*:/.test(next.textContent ?? '')) {
+    } else if (next?.nodeType === TEXT_NODE && /^\s*:/.test(next.textContent ?? '')) {
       title = text;
       next.textContent = next.textContent!.replace(/^\s*:/, '');
       lead.remove();
@@ -97,7 +103,7 @@ function stepFromItem(li: Element): Omit<RecipeStep, 'section'> | null {
   }
   // Drop the whitespace left where the title was.
   const firstText = copy.firstChild;
-  if (title && firstText?.nodeType === Node.TEXT_NODE) firstText.textContent = firstText.textContent!.trimStart();
+  if (title && firstText?.nodeType === TEXT_NODE) firstText.textContent = firstText.textContent!.trimStart();
 
   if (!cleanText(copy.textContent) && !copy.querySelector('img')) return null;
   const content = doc.createDocumentFragment();
@@ -173,7 +179,7 @@ export function splitParagraph(paragraph: Element, maxLength = MAX_STEP_LENGTH):
   let text = '';
   const walker = doc.createTreeWalker(paragraph, view.NodeFilter.SHOW_TEXT | view.NodeFilter.SHOW_ELEMENT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.nodeType === Node.TEXT_NODE) {
+    if (node.nodeType === TEXT_NODE) {
       pieces.push({ node, start: text.length, length: node.textContent!.length });
       text += node.textContent;
     } else if ((node as Element).tagName === 'BR') {
@@ -185,7 +191,7 @@ export function splitParagraph(paragraph: Element, maxLength = MAX_STEP_LENGTH):
   const range = doc.createRange();
   function place(offset: number, edge: 'start' | 'end') {
     const piece = pieces.find((p) => (edge === 'start' ? offset < p.start + p.length : offset <= p.start + p.length) && offset >= p.start)!;
-    if (piece.node.nodeType === Node.TEXT_NODE) {
+    if (piece.node.nodeType === TEXT_NODE) {
       if (edge === 'start') range.setStart(piece.node, offset - piece.start);
       else range.setEnd(piece.node, offset - piece.start);
     } else if (edge === 'start') {

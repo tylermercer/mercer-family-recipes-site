@@ -10,7 +10,8 @@ import rawFonts from './lib/plugins/vite/rawFonts.js';
 import serviceWorker from './src/integrations/service-worker.ts';
 import devHostname from './src/integrations/devHostname.ts';
 
-// The Google Drive credentials the recipes loader reads from process.env (src/content.config.ts).
+// Build-only secrets the recipes loader reads from process.env: the Google Drive credentials
+// (src/content.config.ts) and ANTHROPIC_API_KEY ("Recipe at a glance", src/utils/recipeGlance/).
 // Locally they live in .env.build.local, not .env.local, so Varlock never loads them: it would
 // upload them to the Worker on a deploy. Values already in the environment (CI's) win.
 if (existsSync('.env.build.local')) process.loadEnvFile('.env.build.local');

@@ -9,12 +9,20 @@ import { checklistIngredients } from './checklistIngredients';
 import { extractHashtags } from './extractHashtags';
 import type { Contributor } from '@utils/contributors';
 import { uniqueTags } from '@utils/tags';
+import { buildGlance } from '@utils/recipeGlance/buildGlance';
+import { createGapFiller } from '@utils/recipeGlance/fillGaps';
+import type { GlanceSource, RecipeDocument } from '@utils/recipeGlance/schema';
 
 /** Read from the build's environment, so any may be missing: the loader then logs an error and loads nothing. */
 export interface GoogleDriveLoaderOptions {
   folderId: string | undefined;
   serviceAccountEmail: string | undefined;
   privateKey: string | undefined;
+  /**
+   * Whether to build each recipe's "Recipe at a glance" graph (design-docs/2026-12-10-recipe-glance-tables.md).
+   * Gaps the rules leave are filled with Claude when `ANTHROPIC_API_KEY` is set, or from cached answers.
+   */
+  buildGlances?: boolean;
 }
 
 const DEFAULT_CONTRIBUTOR: Contributor = 'Mom & Dad';
@@ -292,13 +300,56 @@ export function googleDriveLoader(options: GoogleDriveLoaderOptions): Loader {
         // and store.
         let totalLoaded = 0;
         const tagCounts = new Map<string, number>();
-        for (const { file, id, title, markdown } of converted) {
+        const rendered: ({ linkedDocs: LinkedDoc[]; renderedContent: Awaited<ReturnType<typeof renderMarkdown>> } | undefined)[] = [];
+        for (const { file, markdown } of converted) {
           try {
-            const { markdown: linkedMarkdown, linkedDocs } = rewriteDriveLinks(
+            const linked = rewriteDriveLinks(
               stripLeadingH1(checklistIngredients(stripStrikethrough(markdown))),
               docsByFileId,
             );
-            const renderedContent = await renderMarkdown(linkedMarkdown);
+            rendered.push({ linkedDocs: linked.linkedDocs, renderedContent: await renderMarkdown(linked.markdown) });
+          } catch (err) {
+            logger.error(`Failed to load "${file.name}": ${err instanceof Error ? err.message : err}`);
+            rendered.push(undefined);
+          }
+        }
+
+        // "Recipe at a glance" graphs, built together so gap-filling requests overlap.
+        const glances = new Map<string, { glance: RecipeDocument; glanceSource: GlanceSource }>();
+        if (options.buildGlances) {
+          const fillGaps = createGapFiller({ warn: (message) => logger.warn(message) });
+          const counts = { rules: 0, 'rules+llm': 0, override: 0, none: 0 };
+          await Promise.all(
+            converted.map(async ({ file, id, title }, index) => {
+              const html = rendered[index]?.renderedContent.html;
+              if (!html) return;
+              try {
+                const result = await buildGlance(html, title, { fillGaps });
+                if (result.glance && result.source) {
+                  glances.set(id, { glance: result.glance, glanceSource: result.source });
+                  counts[result.source]++;
+                } else {
+                  counts.none++;
+                  logger.debug(`No glance table for "${title}": ${result.reasons.join('; ')}`);
+                }
+              } catch (err) {
+                counts.none++;
+                logger.warn(`Building the glance table for "${file.name}" failed: ${err instanceof Error ? err.message : err}`);
+              }
+            }),
+          );
+          logger.info(
+            `Recipe at a glance: ${counts.rules + counts['rules+llm']} tables (${counts.rules} from rules alone, ` +
+              `${counts['rules+llm']} with gaps filled by AI), ${counts.none} without` +
+              (process.env.ANTHROPIC_API_KEY ? '' : ' (no ANTHROPIC_API_KEY: only cached gap answers used)'),
+          );
+        }
+
+        for (const [index, { file, id, title, markdown }] of converted.entries()) {
+          const entry = rendered[index];
+          if (!entry) continue;
+          try {
+            const { linkedDocs, renderedContent } = entry;
 
             const rawData = {
               title,
@@ -311,6 +362,7 @@ export function googleDriveLoader(options: GoogleDriveLoaderOptions): Loader {
               contributor: contributorForFolder(file.folderPath[0]),
               tags: uniqueTags([...folderTags(file.folderPath), ...extractHashtags(markdown)]),
               relatedRecipes: linkedDocs.map((doc) => doc.id).filter((relatedId) => relatedId !== id),
+              ...glances.get(id),
             };
 
             const parsedData = await parseData({ id, data: rawData });
