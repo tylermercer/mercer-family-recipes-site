@@ -80,7 +80,9 @@ Build caches (such as rendered OG images) go in `assets-cache/`, which CI saves 
 
 ## PR Deploy Demo Path
 
-Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, so parallel PRs don't conflict over it.
+Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, and each line ends with the branch's name, so parallel PRs don't conflict over it: write it with the script, not by hand. (They still can when a path of about 30 characters or more is the same in both PRs and in the file on `main`. If a rebase stops on these files, run the script again with the same arguments, then `git add -A -- '.env.pr-deploy.*'` and `git rebase --continue`.) The script deletes the other branches' files, so a PR stacked on another one deletes that one's file; that's harmless as long as the lower PR merges first.
+
+To set environment variables for the PR's preview too, add them after the path: `pnpm set-pr-demo-path / IS_PR_DEPLOY=false` builds the preview as production would be, with `staging` features off. They apply to that branch's build and deployed Worker, over the values CI sets, and not to its type check or tests, or to other branches once the file is merged. A variable has to be declared in `.env.schema` for the site to read it. The file is committed, so never put a secret in it.
 
 ## Working in Git Worktrees
 
